@@ -74,7 +74,7 @@ final class SyncNotificationSettings: SyncNotificationSettingsProviding, SyncNot
 
     func requestAuthorization() async throws {
         defer { changes.post(name: Self.didChange, object: nil) }
-        _ = try await notificationCenter.requestAuthorization(options: [.alert])
+        _ = try await notificationCenter.requestAuthorization(options: [.alert, .sound])
     }
 
     func openNotificationSettings() async {
