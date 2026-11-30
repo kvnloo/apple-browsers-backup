@@ -45,6 +45,7 @@ enum IOSLaunchSettings {
         var tabsPersistence: () throws -> TabsModelPersisting
         var isPad: Bool
         var appSettings: AppSettings
+        var syncNotificationSettings: SyncNotificationSettings
         var appDefaults: UserDefaults
         /// The app-configuration group: Duck.ai settings and custom configuration URLs.
         var appConfigurationDefaults: UserDefaults
@@ -60,7 +61,7 @@ enum IOSLaunchSettings {
             + featureFlags(setLaunchArgument: dependencies.setLaunchArgument, requires: flagRequirements)
             + experiments(setLaunchArgument: dependencies.setLaunchArgument, requires: flagRequirements)
             + [privacyConfigURL(setLaunchArgument: dependencies.setLaunchArgument)]
-            + settingsScreen(dependencies.appSettings)
+            + settingsScreen(dependencies.appSettings, syncNotifications: dependencies.syncNotificationSettings)
             + duckAI(AIChatUserSettingsStore(keyValueStore: dependencies.appConfigurationDefaults, pixelFiring: { nil }))
             + debugMenu(appSettings: dependencies.appSettings,
                         appDefaults: dependencies.appDefaults,
