@@ -1570,6 +1570,7 @@ final class SyncSettingsViewModelTests: XCTestCase {
 
 private final class MockSyncSettingsViewModelDelegate: SyncManagementViewModelDelegate {
 
+    func dismissPendingLoginEventsOnActivityOpen() {}
     func dismissPendingLoginEvents(withIDs ids: Set<String>) {}
 
     var authenticateUserCallCount = 0
