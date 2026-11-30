@@ -22,16 +22,18 @@
 import Foundation
 import LaunchProfile
 
-/// Settings screen options, written through `AppSettings` exactly as the Settings screen writes them.
+/// Launch profile options use the same preference stores as the Settings screen.
 extension IOSLaunchSettings {
 
-    static func settingsScreen(_ settings: AppSettings) -> [LaunchSetting] {
+    static func settingsScreen(_ settings: AppSettings, syncNotifications: SyncNotificationSettings) -> [LaunchSetting] {
         [addressBarPosition(settings),
          theme(settings),
          textZoom(settings),
          fireAnimation(settings),
          autoClearOptions(settings),
-         autoClearTiming(settings)]
+         autoClearTiming(settings),
+         syncNotificationsEnabled(syncNotifications),
+         syncNotificationPermissionCardDismissed(syncNotifications)]
     }
 
     static func addressBarPosition(_ settings: AppSettings) -> LaunchSetting {
@@ -77,6 +79,20 @@ extension IOSLaunchSettings {
                        summary: "When Automatically Clear Data runs.",
                        options: timings,
                        name: { String(describing: $0) }) { settings.autoClearTiming = $0 }
+    }
+
+    static func syncNotificationsEnabled(_ settings: SyncNotificationSettings) -> LaunchSetting {
+        LaunchSetting("settings.syncNotifications.enabled",
+                      summary: "Sets the Sync notification preference. False opts out. Delivery requires system permission.") { (enabled: Bool) in
+            settings.isEnabled = enabled
+        }
+    }
+
+    static func syncNotificationPermissionCardDismissed(_ settings: SyncNotificationSettings) -> LaunchSetting {
+        LaunchSetting("settings.syncNotifications.permissionCardDismissed",
+                      summary: "Sets the saved dismissal flag. TipKit remembers previously closed tips even when this is false.") { (dismissed: Bool) in
+            settings.isPermissionCardDismissed = dismissed
+        }
     }
 }
 
