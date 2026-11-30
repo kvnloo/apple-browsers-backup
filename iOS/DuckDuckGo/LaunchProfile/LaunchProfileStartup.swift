@@ -50,6 +50,7 @@ enum LaunchProfileStartup {
             tabsPersistence: { try TabsModelPersistence() },
             isPad: UIDevice.current.userInterfaceIdiom == .pad,
             appSettings: AppUserDefaults(),
+            syncNotificationSettings: SyncNotificationSettings(),
             appDefaults: .app,
             appConfigurationDefaults: UserDefaults(suiteName: Global.appConfigurationGroupName) ?? UserDefaults(),
             aiChatDebugSettings: AIChatDebugSettings(),
