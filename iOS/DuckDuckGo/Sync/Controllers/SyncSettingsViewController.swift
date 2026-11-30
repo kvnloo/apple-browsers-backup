@@ -44,6 +44,8 @@ class SyncSettingsViewController: UIHostingController<SimplifiedSyncSettingsView
         static let aiChatPromotion = "promotion_ai_chat"
         static let bookmarksAnotherDevicePromotion = "promotion_bookmarks_multi_device"
         static let passwordsAnotherDevicePromotion = "promotion_passwords_multi_device"
+        static let pairingFromDuckCom = "typed_url_duck_com"
+        static let pairingFromDuckAI = "typed_url_duck_ai"
     }
 
     enum AutoRestorePromptSource: String {
@@ -113,7 +115,6 @@ class SyncSettingsViewController: UIHostingController<SimplifiedSyncSettingsView
     var needsPreservedAccountCleanupBeforeServerOperation = false
     var autoRestorePromptSource: AutoRestorePromptSource?
     private var hasHandledFirstAppearance = false
-    private let startsPairingOnFirstAppearance: Bool
 
     var onConfirmAndDeleteAllData: (() -> Void)?
 
@@ -139,7 +140,6 @@ class SyncSettingsViewController: UIHostingController<SimplifiedSyncSettingsView
         syncPausedStateManager: any SyncPausedStateManaging,
         source: String? = nil,
         pairingInfo: PairingInfo? = nil,
-        startsPairingOnFirstAppearance: Bool = false,
         featureFlagger: FeatureFlagger = AppDependencyProvider.shared.featureFlagger,
         syncAutoRestoreHandler: SyncAutoRestoreHandling,
         pixelFiring: (any PixelKitFiring)? = PixelKit.shared,
@@ -153,7 +153,6 @@ class SyncSettingsViewController: UIHostingController<SimplifiedSyncSettingsView
         self.syncPausedStateManager = syncPausedStateManager
         self.source = source
         self.pairingInfo = pairingInfo
-        self.startsPairingOnFirstAppearance = startsPairingOnFirstAppearance
         self.featureFlagger = featureFlagger
         self.syncAutoRestoreHandler = syncAutoRestoreHandler
         self.pixelFiring = pixelFiring
@@ -360,11 +359,7 @@ class SyncSettingsViewController: UIHostingController<SimplifiedSyncSettingsView
 
         if !hasHandledFirstAppearance {
             hasHandledFirstAppearance = true
-            if startsPairingOnFirstAppearance {
-                viewModel.beginPairingFlow()
-            } else {
-                startSyncWithAnotherDeviceFromPromoIfNecessary()
-            }
+            startPairingFromSourceIfNecessary()
         }
     }
 
@@ -485,12 +480,17 @@ class SyncSettingsViewController: UIHostingController<SimplifiedSyncSettingsView
         }
     }
 
-    private func startSyncWithAnotherDeviceFromPromoIfNecessary() {
-        let anotherDevicePromotionSources = [SourceConstants.bookmarksAnotherDevicePromotion, SourceConstants.passwordsAnotherDevicePromotion]
-        guard let source, anotherDevicePromotionSources.contains(source), syncService.authState != .inactive else {
-            return
+    private func startPairingFromSourceIfNecessary() {
+        guard let source else { return }
+        switch source {
+        case SourceConstants.pairingFromDuckCom, SourceConstants.pairingFromDuckAI:
+            viewModel.beginPairingFlow()
+        case SourceConstants.bookmarksAnotherDevicePromotion, SourceConstants.passwordsAnotherDevicePromotion:
+            guard syncService.authState != .inactive else { return }
+            viewModel.beginPairingFlow()
+        default:
+            break
         }
-        viewModel.beginPairingFlow()
     }
 
     private func askForAuthThenStartPairing() {
