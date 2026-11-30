@@ -174,6 +174,8 @@ struct AssistedOptOutStatus: View {
                 label(AssistedOptOutText.waitingForYou, dot: Color(designSystemColor: .statusYellowPrimary, palette: palette))
             case .submitted:
                 label(AssistedOptOutText.finished, dot: Color(designSystemColor: .statusGreen, palette: palette))
+            case .failed:
+                label(AssistedOptOutText.couldNotFinish, dot: Color(designSystemColor: .statusRed, palette: palette))
             }
         }
         .font(.system(size: 13))
