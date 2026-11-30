@@ -86,8 +86,10 @@ public final class DataBrokerProtectionSettings {
         get {
             #if DEBUG
             if let debugEnvironment { return debugEnvironment }
-            #endif
             return defaults.dataBrokerProtectionSelectedEnvironment
+            #else
+            return .staging
+            #endif
         }
 
         set {
