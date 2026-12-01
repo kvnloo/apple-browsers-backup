@@ -1255,13 +1255,12 @@ extension FeatureFlag: FeatureFlagDescribing {
             Config(defaultValue: .enabled, source: .remoteReleasable(SyncSubfeature.improvedPairingFlow))
         case .sendSyncSetupWideEvent:
             Config(defaultValue: .internalOnly, source: .remoteReleasable(SyncSubfeature.sendSyncSetupWideEvent))
-
         case .syncLoginAuditLog:
-            Config(source: .remoteReleasable(SyncSubfeature.loginAuditLog))
+            Config(defaultValue: .internalOnly, source: .remoteReleasable(SyncSubfeature.loginAuditLog))
         case .syncLoginNotification:
-            Config(source: .remoteReleasable(SyncSubfeature.loginNotification))
+            Config(defaultValue: .internalOnly, source: .remoteReleasable(SyncSubfeature.loginNotification))
         case .syncAuditLogBackgroundPolling:
-            Config(source: .remoteReleasable(SyncSubfeature.auditLogBackgroundPolling))
+            Config(defaultValue: .internalOnly, source: .remoteReleasable(SyncSubfeature.auditLogBackgroundPolling))
         case .nativeAIPromptEditing:
             Config(defaultValue: .enabled, source: .remoteReleasable(AIChatSubfeature.nativePromptEditing))
         case .pageSignals:
