@@ -270,6 +270,15 @@ private enum AssistedOptOutIllustration: Hashable {
         }
     }
 
+    /// Width over height of the artwork.
+    var aspectRatio: CGFloat {
+        switch self {
+        case .start: return 245 / 225
+        case .working: return 1
+        case .submitted: return 220 / 205
+        }
+    }
+
     var minAreaHeight: CGFloat {
         self == .submitted ? 118 : 0
     }
@@ -310,10 +319,10 @@ private struct AssistedOptOutIllustrationView: View {
                             .assistedOptOutEntrance(.init(scale: 0.5, animation: .easeOut(duration: 1.2)), hasEntered: $hasEntered)
                             .position(x: proxy.size.width / 2, y: proxy.size.height * 0.52)
                     }
+                    let width = min(illustration.maxWidth, (proxy.size.height - Self.fitMargin) * illustration.aspectRatio)
                     Image(illustration.imageName, bundle: .module)
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: illustration.maxWidth, maxHeight: proxy.size.height - Self.fitMargin)
+                        .frame(width: width, height: width / illustration.aspectRatio)
                         .assistedOptOutEntrance(illustration.entrance, hasEntered: $hasEntered)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: illustration.alignment)
                 }

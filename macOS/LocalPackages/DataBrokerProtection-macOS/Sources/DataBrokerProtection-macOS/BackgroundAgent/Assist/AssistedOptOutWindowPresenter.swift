@@ -288,7 +288,8 @@ final class AssistedOptOutWindowController: NSWindowController, NSWindowDelegate
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [Self.addressItem, Self.statusItem, .flexibleSpace]
+        // The space keeps the status out of the address's glass capsule.
+        [Self.addressItem, .space, Self.statusItem, .flexibleSpace]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
