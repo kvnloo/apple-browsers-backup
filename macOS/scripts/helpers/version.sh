@@ -8,7 +8,7 @@ _extract_build_setting() {
 
 	xcrun xcodebuild \
 		-scheme "${scheme}" \
-		-showBuildSettings 2>/dev/null \
+		-showBuildSettings \
 		| grep "${variable_name}" \
 		| awk '{print $3;}'
 }
