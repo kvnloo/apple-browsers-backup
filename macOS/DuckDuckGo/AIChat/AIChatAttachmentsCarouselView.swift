@@ -71,6 +71,9 @@ final class AIChatAttachmentsCarouselView: NSView {
     /// Called when the user clicks the close button on a *file* card. Same flow as the others.
     var onFileAttachmentRemoveRequested: ((UUID) -> Void)?
 
+    /// Called when the user clicks the close button on a *pasted text* card. Same flow as the others.
+    var onPastedTextRemoveRequested: ((UUID) -> Void)?
+
     private let scrollView: NSScrollView = {
         let scrollView = NSScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -108,6 +111,23 @@ final class AIChatAttachmentsCarouselView: NSView {
     /// wait until the container has flipped it from 0 to `expandedHeight` and laid out).
     /// Cleared inside `setAttachments` whenever no fresh id was added.
     private var lastAddedAttachmentId: String?
+
+    /// Pasted-text cards show their own length while the prompt is over its limit.
+    var isPastedTextOverLimit = false {
+        didSet {
+            guard isPastedTextOverLimit != oldValue else { return }
+            for case let card as AIChatFileAttachmentCardView in viewsByAttachmentId.values {
+                card.showsCharacterCount = isPastedTextOverLimit
+            }
+        }
+    }
+
+    /// A theme switch changes the palette without an AppKit appearance change, so the cards don't repaint on their own.
+    func applyThemeStyle() {
+        for case let card as AIChatFileAttachmentCardView in viewsByAttachmentId.values {
+            card.updateAppearance()
+        }
+    }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -285,6 +305,13 @@ final class AIChatAttachmentsCarouselView: NSView {
             let view = AIChatFileAttachmentCardView(attachment: fileAttachment)
             view.onRemove = { [weak self] id in
                 self?.onFileAttachmentRemoveRequested?(id)
+            }
+            return view
+        case .pastedText(let pastedText):
+            let view = AIChatFileAttachmentCardView(pastedText: pastedText)
+            view.showsCharacterCount = isPastedTextOverLimit
+            view.onRemove = { [weak self] id in
+                self?.onPastedTextRemoveRequested?(id)
             }
             return view
         }

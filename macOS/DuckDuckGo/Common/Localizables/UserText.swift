@@ -1112,6 +1112,26 @@ struct UserText {
     static let aiChatRemoveAttachmentButtonAccessibility = NSLocalizedString("aichat.remove-attachment-button.accessibility", value: "Remove", comment: "Accessibility label for the remove button on added items (images, files, tabs) in AI chat")
     static let aiChatFileAttachmentAccessibilityFormat = NSLocalizedString("aichat.file-attachment.accessibility-format", value: "Added file %@", comment: "Accessibility label for a file added to the AI chat omnibar — %@ is replaced with the filename")
     static let aiChatRemoveAttachmentButtonTooltip = NSLocalizedString("aichat.remove-attachment-button.tooltip", value: "Remove", comment: "Tooltip for the remove button on added items (images, files, tabs) in AI chat")
+    static let aiChatPastedTextAttachmentTitle = NSLocalizedString("aichat.pasted-text-attachment.title", value: "Pasted text", comment: "Title of the card shown in the AI chat omnibar when a long paste is added as an attachment instead of inline text")
+    static let aiChatPastedTextAttachmentTooltip = NSLocalizedString("aichat.pasted-text-attachment.tooltip", value: "View/edit pasted text", comment: "Tooltip for the card shown in the AI chat omnibar for a long paste added as an attachment")
+    static let aiChatPastedTextAttachmentAccessibilityFormat = NSLocalizedString("aichat.pasted-text-attachment.accessibility-format", value: "Edit pasted text, %@", comment: "Accessibility label for a long paste added as an attachment in the AI chat omnibar — %@ is replaced with the first line of the pasted text")
+    static func aiChatCharacterCount(_ count: Int) -> String {
+        let template = NSLocalizedString(
+            "aichat.character-count",
+            value: "%#@characters@",
+            comment: "Number of characters in a piece of AI chat prompt text, such as a long paste added as an attachment, using plural substitutions for the count and noun (%#@characters@)"
+        )
+        return String.localizedStringWithFormat(template, count)
+    }
+    static func aiChatPromptOverLimitError(_ excess: Int) -> String {
+        let template = NSLocalizedString(
+            "aichat.prompt.over-limit-error",
+            value: "%#@characters@ over the limit, including pasted text and files.",
+            comment: "Error shown under the AI chat prompt input when the prompt is too long to send. Shows how many characters must be removed, using plural substitutions for the count and noun (%#@characters@)"
+        )
+        return String.localizedStringWithFormat(template, excess)
+    }
+    static let aiChatRemovePastedTextButton = NSLocalizedString("aichat.pasted-text-attachment.remove", value: "Remove pasted text", comment: "Tooltip and accessibility label for the remove button on a long paste added as an attachment in the AI chat omnibar")
     static let aiChatViewAllChats = NSLocalizedString(
         "aichat.suggestions.view-all-chats",
         value: "View all chats",
@@ -1738,6 +1758,17 @@ struct UserText {
     static let websitePermissionsDefaultAccessibilityLabel = NSLocalizedString("preferences.website-permissions.default.accessibility", value: "Default behavior for %@", comment: "Accessibility label for the default behavior radio group, %@ is the permission name")
     // MARK: - Duck.ai browser tool permission prompt
 
+    static let translateOfferTitle = NSLocalizedString("translate-offer.title", value: "Translate this page with Duck.ai?", comment: "Title of the pop-up that offers to translate a page in another language with Duck.ai")
+    static func translateOfferDetail(userLanguage: String) -> String {
+        let localized = NSLocalizedString("translate-offer.detail", value: "Get a summary of this page in %@ and continue the conversation.", comment: "Body of the pop-up that offers to translate a page with Duck.ai. Parameter is the user's language name, e.g. English")
+        return String(format: localized, userLanguage)
+    }
+    static func translateOfferDontAskAgain(pageLanguage: String) -> String {
+        let localized = NSLocalizedString("translate-offer.dont-ask-again", value: "Don't ask again for %@", comment: "Checkbox in the pop-up that offers to translate a page with Duck.ai. Parameter is the page's language name, e.g. Spanish")
+        return String(format: localized, pageLanguage)
+    }
+    static let translateOfferNoThanks = NSLocalizedString("translate-offer.no-thanks", value: "No Thanks", comment: "Button in the pop-up that offers to translate a page with Duck.ai. It closes the pop-up without translating")
+    static let translateOfferTranslate = NSLocalizedString("translate-offer.translate", value: "Translate", comment: "Button in the pop-up that offers to translate a page with Duck.ai. It opens Duck.ai to translate and summarize the page")
     static let browserToolInUse = NSLocalizedString("browser-tool.in-use", value: "Duck.ai is using a browser tool", comment: "Tooltip on the tab bar icon shown while Duck.ai runs a browser tool")
     static let browserToolPermissionAllowOnce = NSLocalizedString("browser-tool.permission.allow-once", value: "Allow once", comment: "Duck.ai browser tool permission prompt button that lets one tool call run")
     static let browserToolPermissionTitleListOpenTabs = NSLocalizedString("browser-tool.permission.title.list-open-tabs", value: "Allow Duck.ai to see your open tabs?", comment: "Duck.ai browser tool permission prompt title")
@@ -1785,6 +1816,14 @@ struct UserText {
         let localized = NSLocalizedString("browser-tool.settings.reset-tool", value: "Reset %@ to default", comment: "Accessibility label of the button that resets one browser tool permission to its default. Parameter is the tool name, e.g. Search Downloads")
         return String(format: localized, toolName)
     }
+    static let translatePagesSettingsTitle = NSLocalizedString("translate-pages.settings.title", value: "Translate Pages", comment: "Name of the Browser Access setting for offering to translate pages with Duck.ai")
+    /// What precedes the language menu link in the Translate Pages detail.
+    static let translatePagesSettingsDetailPrefix = NSLocalizedString("translate-pages.settings.detail", value: "Summarize pages that aren't in %@", comment: "Detail of the Translate Pages setting. The parameter is replaced by a menu link naming the user's language and the languages excluded from the offer, e.g. English, Spanish")
+        .replacingOccurrences(of: "%@", with: "")
+        .trimmingCharacters(in: .whitespaces)
+    static let translatePagesSettingsSystemLanguage = NSLocalizedString("translate-pages.settings.system-language", value: "System Language", comment: "Label next to the user's language in the Translate Pages language menu; it is always checked")
+    static let translatePagesSettingsAlwaysAsk = NSLocalizedString("translate-pages.settings.always-ask", value: "Always Ask", comment: "Translate Pages dropdown option to offer translation on pages in other languages")
+    static let translatePagesSettingsNeverAsk = NSLocalizedString("translate-pages.settings.never-ask", value: "Never Ask", comment: "Translate Pages dropdown option to never offer translation")
     static let browserToolPanelScope = NSLocalizedString("browser-tool.panel.scope", value: "These apply to every site and chat.", comment: "Note at the bottom of the Browser Permissions panel opened from the Duck.ai button menu")
     static let browserToolPanelAllDefault = NSLocalizedString("browser-tool.panel.all-default", value: "All browser permissions are back to their defaults.", comment: "Note at the bottom of the Browser Permissions panel once every browser tool permission is back to its default")
     static let browserToolPanelManageInSettings = NSLocalizedString("browser-tool.panel.manage-in-settings", value: "Manage in Settings", comment: "Link in the Browser Permissions panel that opens the Browser Permissions section in Settings")

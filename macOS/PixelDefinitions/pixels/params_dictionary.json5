@@ -335,6 +335,12 @@
         "type": "string",
         "description": "Identifier of the broker action executed during the broker flow"
     },
+    "dbpUserAssisted": {
+        "key": "user_assisted",
+        "type": "string",
+        "description": "Sent as true when the opt-out attempt ran with the user completing some steps. Absent for scheduled attempts.",
+        "enum": ["true"]
+    },
     "dbpActionType": {
         "key": "action_type",
         "type": "string",
@@ -510,6 +516,12 @@
         "type": "string",
         "description": "Bucketed days since install during onboarding",
         "enum": ["0", "1-3", "4-10", "11-28", "28+"]
+    },
+    "onboardingVariantSearchExperience": {
+        "key": "variant_search_experience",
+        "type": "string",
+        "description": "Whether the user searched or chatted at the onboarding 'Try a search or AI chat' step, whatever their Search & Duck.ai choice (the search_plus_duckai prefix is historical). Sent on every onboarding pixel after that choice.",
+        "enum": ["search_plus_duckai-search", "search_plus_duckai-chat"]
     },
     "nextStepsDaysSinceInstall": {
         "key": "daysSinceInstall",
