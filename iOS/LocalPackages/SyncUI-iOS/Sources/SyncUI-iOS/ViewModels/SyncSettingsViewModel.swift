@@ -269,7 +269,7 @@ public class SyncSettingsViewModel: ObservableObject {
     @Published public var isDeviceActivityPresented = false
     public let deviceActivityViewModel: DeviceActivityViewModel?
 
-    var canShowDeviceActivity: Bool {
+    public var canShowDeviceActivity: Bool {
         isSyncEnabled && isDeviceActivityAvailable && deviceActivityViewModel != nil
     }
 
