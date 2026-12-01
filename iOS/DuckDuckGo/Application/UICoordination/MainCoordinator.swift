@@ -156,7 +156,8 @@ final class MainCoordinator {
          eventHub: EventHubManaging,
          usageContextProvider: UsageContextProviding,
          promptExposureReporter: PromptExposureReporting,
-         translationModels: TranslationModels?
+         translationModels: TranslationModels?,
+         atRiskSegmentDebugSupport: AtRiskSegmentDebugSupport? = nil
     ) throws {
         self.subscriptionManager = subscriptionManager
         self.featureFlagger = featureFlagger
@@ -374,7 +375,8 @@ final class MainCoordinator {
                                         promoCoordinationService: promoCoordinationService,
                                         usageContextProvider: usageContextProvider,
                                         promptExposureReporter: promptExposureReporter,
-                                        translationModels: translationModels)
+                                        translationModels: translationModels,
+                                        atRiskSegmentDebugSupport: atRiskSegmentDebugSupport)
 
         onboardingTimeLimitCancellable = daxDialogs.isDismissedPublisher
             .filter { [weak daxDialogs] isDismissed in
