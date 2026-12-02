@@ -34,6 +34,7 @@ struct RegisteredDeviceMappingResult {
     let needsCurrentDeviceInfoRepair: Bool
     let deviceInfoDeviceIDs: Set<String>
     let unifiedReadObservations: [UnifiedDeviceListReadObservation]
+    let auditLogDecryptionFailure: SyncAuditLogPixel.DecryptionFailure?
     // Diagnostics for the Sync debug UI only; not used to drive device-list behaviour.
     let debugDevices: [RegisteredDeviceDebugInfo]
 
@@ -41,12 +42,14 @@ struct RegisteredDeviceMappingResult {
          needsCurrentDeviceInfoRepair: Bool,
          deviceInfoDeviceIDs: Set<String> = [],
          unifiedReadObservations: [UnifiedDeviceListReadObservation] = [],
-         debugDevices: [RegisteredDeviceDebugInfo] = []) {
+         debugDevices: [RegisteredDeviceDebugInfo] = [],
+         auditLogDecryptionFailure: SyncAuditLogPixel.DecryptionFailure? = nil) {
         self.devices = devices
         self.needsCurrentDeviceInfoRepair = needsCurrentDeviceInfoRepair
         self.deviceInfoDeviceIDs = deviceInfoDeviceIDs
         self.unifiedReadObservations = unifiedReadObservations
         self.debugDevices = debugDevices
+        self.auditLogDecryptionFailure = auditLogDecryptionFailure
     }
 }
 
@@ -278,9 +281,18 @@ struct RegisteredDeviceMapper: RegisteredDeviceMapping {
                                                     thirdPartyMainKey: mainKey, isUnifiedReadEnabled: true)
             }
         }
+        let firstDecryptionFailure: SyncAuditLogPixel.DecryptionFailure? = mappings.lazy.compactMap { mapping in
+            switch mapping.unifiedDeviceInfoFailure {
+            case .some(.corrupt), .some(.staleKey): return .deviceInfoDecryptError
+            case .some(.keyUnavailable): return .keyNotFound
+            case .some(.missing), .none:
+                return mapping.source == .placeholder ? .legacyNameTypeDecryptError : nil
+            }
+        }.first
         return RegisteredDeviceMappingResult(devices: mappings.map(\.device),
                                              needsCurrentDeviceInfoRepair: false,
-                                             deviceInfoDeviceIDs: Set(mappings.filter { $0.source == .deviceInfo }.map { $0.device.id }))
+                                             deviceInfoDeviceIDs: Set(mappings.filter { $0.source == .deviceInfo }.map { $0.device.id }),
+                                             auditLogDecryptionFailure: firstDecryptionFailure)
     }
 
     private func auditLogThirdPartyMainKey(for entries: [RegisteredDeviceEntry],

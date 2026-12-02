@@ -1,0 +1,38 @@
+{
+    "sync_audit_log_fetch_error_macos": {
+        "description": "Audit log retrieval failed while loading or polling for activity.",
+        "owners": ["amddg44"],
+        "triggers": ["exception"],
+        "suffixes": ["daily"],
+        "parameters": [
+            "appVersion",
+            {
+                "key": "status_code",
+                "type": "integer",
+                "description": "HTTP status of the failed request, when available."
+            }
+        ]
+    },
+    "sync_audit_log_unknown_version_macos": {
+        "description": "A page contained an audit log entry with an unsupported version.",
+        "owners": ["amddg44"],
+        "triggers": ["exception"],
+        "suffixes": ["daily"],
+        "parameters": ["appVersion"]
+    },
+    "sync_audit_log_undecryptable_macos": {
+        "description": "An audit log entry or device snapshot could not be decrypted. Records the first failure of the day.",
+        "owners": ["amddg44"],
+        "triggers": ["exception"],
+        "suffixes": ["daily"],
+        "parameters": [
+            "appVersion",
+            {
+                "key": "reason",
+                "type": "string",
+                "description": "Category of the decryption failure.",
+                "enum": ["key_not_found", "payload_decrypt_error", "device_info_decrypt_error", "legacy_name_type_decrypt_error"]
+            }
+        ]
+    }
+}

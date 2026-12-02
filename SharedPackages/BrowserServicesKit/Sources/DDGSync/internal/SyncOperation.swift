@@ -27,6 +27,12 @@ public protocol SyncCustomOperation {
     func run() async throws
 }
 
+enum SyncOperationOutcome {
+    case completed
+    case skipped
+    case failed(Error)
+}
+
 final class SyncOperation: Operation, @unchecked Sendable {
 
     let dataProviders: [DataProviding]
@@ -48,7 +54,7 @@ final class SyncOperation: Operation, @unchecked Sendable {
         }
     }
 
-    var didFinish: ((Error?) -> Void)? {
+    var didFinish: ((SyncOperationOutcome) -> Void)? {
         get {
             lock.lock()
             defer { lock.unlock() }
@@ -109,7 +115,7 @@ final class SyncOperation: Operation, @unchecked Sendable {
             do {
                 let state = try storage.account()?.state ?? .inactive
                 guard state != .inactive else {
-                    didFinish?(nil)
+                    didFinish?(.skipped)
                     return
                 }
 
@@ -124,11 +130,11 @@ final class SyncOperation: Operation, @unchecked Sendable {
                     try await customOperation.run()
                 }
 
-                didFinish?(nil)
+                didFinish?(isCancelled ? .skipped : .completed)
             } catch is CancellationError {
-                didFinish?(nil)
+                didFinish?(.skipped)
             } catch {
-                didFinish?(error)
+                didFinish?(.failed(error))
             }
         }
     }
@@ -310,6 +316,6 @@ final class SyncOperation: Operation, @unchecked Sendable {
     private var _isExecuting: Bool = false
     private var _isFinished: Bool = false
     private var _didStart: (() -> Void)?
-    private var _didFinish: ((Error?) -> Void)?
+    private var _didFinish: ((SyncOperationOutcome) -> Void)?
     private var _didReceiveHTTPRequestError: ((Error) -> Void)?
 }

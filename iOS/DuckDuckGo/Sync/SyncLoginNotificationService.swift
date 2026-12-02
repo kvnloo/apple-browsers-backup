@@ -37,32 +37,41 @@ final class SyncLoginNotificationService {
     private let featureFlagger: FeatureFlagger
     private let notificationCenter: UNUserNotificationCenterRepresentable
     private let settings: any SyncNotificationSettingsReading
+    private let instrumentation: any SyncAuditLogInstrumentation
+    private let now: () -> Date
 
     init(syncService: DDGSyncing,
          featureFlagger: FeatureFlagger,
          notificationCenter: UNUserNotificationCenterRepresentable = UNUserNotificationCenter.current(),
-         settings: (any SyncNotificationSettingsReading)? = nil) {
+         settings: (any SyncNotificationSettingsReading)? = nil,
+         instrumentation: any SyncAuditLogInstrumentation = DefaultSyncAuditLogInstrumentation(),
+         now: @escaping () -> Date = Date.init) {
         self.syncService = syncService
         self.featureFlagger = featureFlagger
         self.notificationCenter = notificationCenter
         self.settings = settings ?? SyncNotificationSettings(notificationCenter: notificationCenter)
+        self.instrumentation = instrumentation
+        self.now = now
     }
 
     func deliver(_ notification: SyncLoginNotification) async {
         do {
-            guard !notification.events.isEmpty, try canDeliver(for: notification.accountID) else { return }
+            guard !notification.events.isEmpty, try checkDeliveryEligibility(for: notification.accountID) else { return }
             var status = await settings.authorizationStatus()
             if status == .notDetermined {
-                guard try canDeliver(for: notification.accountID), !Task.isCancelled else { return }
+                guard try checkDeliveryEligibility(for: notification.accountID) else { return }
                 _ = try await notificationCenter.requestAuthorization(options: [.provisional, .alert])
                 status = await settings.authorizationStatus()
             }
             // Quiet delivery remains enabled by default, while the settings toggle requires full permission.
-            guard status == .authorized || status == .provisional,
-                  try canDeliver(for: notification.accountID), !Task.isCancelled else { return }
+            guard try checkDeliveryEligibility(for: notification.accountID) else { return }
+            guard status == .authorized || status == .provisional else {
+                instrumentation.record(.notificationDisabled)
+                return
+            }
             let reviewDate = try syncService.auditLogReviewState(for: notification.accountID)?.reviewedThrough
             let events = notification.events.filter { event in reviewDate.map { event.occurredAt > $0 } ?? true }
-            guard !events.isEmpty else { return }
+            guard let oldestLogin = events.map(\.occurredAt).min() else { return }
             let content = UNMutableNotificationContent()
             content.title = UserText.syncLoginNotificationTitle
             content.body = events.count == 1 ? UserText.syncLoginNotificationBody : UserText.syncLoginNotificationPluralBody
@@ -73,16 +82,22 @@ final class SyncLoginNotificationService {
             }
             // Await scheduling before DDGSync commits the poll. Delivery failure does not block the next poll.
             try await notificationCenter.add(UNNotificationRequest(identifier: notification.identifier, content: content, trigger: nil))
+            instrumentation.record(.notificationShown(.init(delay: now().timeIntervalSince(oldestLogin))))
         } catch {
             Logger.sync.error("Failed to schedule Sync login notification: \(String(reflecting: error), privacy: .private)")
         }
     }
 
-    private func canDeliver(for accountID: String) throws -> Bool {
+    private func checkDeliveryEligibility(for accountID: String) throws -> Bool {
         guard featureFlagger.isFeatureOn(.syncLoginAuditLog),
               featureFlagger.isFeatureOn(.syncLoginNotification),
-              settings.isEnabled else { return false }
-        return try syncService.isAuditLogPollingAvailable(forAccountID: accountID)
+              !Task.isCancelled,
+              try syncService.isAuditLogPollingAvailable(forAccountID: accountID) else { return false }
+        guard settings.isEnabled else {
+            instrumentation.record(.notificationDisabled)
+            return false
+        }
+        return true
     }
 
     static func canOpenActivity(for accountID: String, syncService: DDGSyncing, featureFlagger: FeatureFlagger) -> Bool {

@@ -17,6 +17,7 @@
 //
 
 import XCTest
+@_spi(Testing) import PixelKit
 @testable import Networking
 @testable import DDGSync
 
@@ -27,13 +28,17 @@ final class AuditLogRequestTests: XCTestCase {
         let response = HTTPURLResponse(url: endpoints.auditLog, statusCode: 400, httpVersion: nil, headerFields: nil)!
         let api = RemoteAPIRequestCreatingMock()
         api.request = HTTPRequestingMock(result: HTTPResult(data: body, response: response))
+        let pixels = PixelKitMock()
         let manager = AccountManager(endpoints: endpoints, api: api,
-                                     crypter: CryptingMock(), isScopedAccessCredentialsEnabled: { true })
+                                     crypter: CryptingMock(),
+                                     auditLogInstrumentation: DefaultSyncAuditLogInstrumentation(pixelFiring: pixels),
+                                     isScopedAccessCredentialsEnabled: { true })
 
         await assertThrowsError(AuditLogError.invalidCursor) {
             _ = try await manager.fetchAuditLog(for: .mock, cursor: .after("cursor +/=?"), limit: 100)
         }
 
+        XCTAssertEqual(pixels.actualFireCalls, [.init(pixel: SyncAuditLogPixel.fetchError(statusCode: 400), frequency: .daily)])
         let args = try XCTUnwrap(api.createRequestCallArgs.last)
         XCTAssertEqual(args.requirements, [.allowHTTPNotModified, .allowHTTPErrorResponse])
         let createdRequest = RemoteAPIRequestCreator().createRequest(url: args.url, method: args.method,
@@ -56,12 +61,63 @@ final class AuditLogRequestTests: XCTestCase {
         let response = HTTPURLResponse(url: endpoints.auditLog, statusCode: 418, httpVersion: nil, headerFields: nil)!
         let api = RemoteAPIRequestCreatingMock()
         api.request = HTTPRequestingMock(result: HTTPResult(data: Data(), response: response))
+        let pixels = PixelKitMock()
         let manager = AccountManager(endpoints: endpoints, api: api,
-                                     crypter: CryptingMock(), isScopedAccessCredentialsEnabled: { true })
+                                     crypter: CryptingMock(),
+                                     auditLogInstrumentation: DefaultSyncAuditLogInstrumentation(pixelFiring: pixels),
+                                     isScopedAccessCredentialsEnabled: { true })
 
         await assertThrowsError(SyncError.unexpectedStatusCode(418)) {
             _ = try await manager.fetchAuditLog(for: .mock, cursor: nil)
         }
+        XCTAssertEqual(pixels.actualFireCalls, [.init(pixel: SyncAuditLogPixel.fetchError(statusCode: 418), frequency: .daily)])
+    }
+
+    func testNetworkFailureOmitsHTTPStatus() async {
+        let request = HTTPRequestingMock()
+        let timeout = URLError(.timedOut)
+        request.error = timeout
+        let api = RemoteAPIRequestCreatingMock()
+        api.request = request
+        let pixels = PixelKitMock()
+        let manager = AccountManager(endpoints: Endpoints(baseURL: URL(string: "https://example.com")!),
+                                     api: api,
+                                     crypter: CryptingMock(),
+                                     auditLogInstrumentation: DefaultSyncAuditLogInstrumentation(pixelFiring: pixels),
+                                     isScopedAccessCredentialsEnabled: { true })
+
+        await assertThrowsError(timeout) {
+            _ = try await manager.fetchAuditLog(for: .mock, cursor: nil)
+        }
+
+        XCTAssertEqual(pixels.actualFireCalls, [.init(pixel: SyncAuditLogPixel.fetchError(statusCode: nil), frequency: .daily)])
+    }
+
+    func testUnsupportedVersionIsSkippedAndFiresDailyPixel() async throws {
+        let endpoints = Endpoints(baseURL: URL(string: "https://example.com")!)
+        let body = Data(#"{"audit_log":{"entries":[{"id":"future","version":2}],"after":"cursor"}}"#.utf8)
+        let response = HTTPURLResponse(url: endpoints.auditLog, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        let api = RemoteAPIRequestCreatingMock()
+        api.request = HTTPRequestingMock(result: HTTPResult(data: body, response: response))
+        let pixels = PixelKitMock()
+        let manager = AccountManager(endpoints: endpoints, api: api,
+                                     crypter: CryptingMock(),
+                                     auditLogInstrumentation: DefaultSyncAuditLogInstrumentation(pixelFiring: pixels),
+                                     isScopedAccessCredentialsEnabled: { true })
+
+        let page = try await manager.fetchAuditLog(for: .mock, cursor: nil)
+
+        guard case .unsupportedVersion("future", "2") = page.entries.first else {
+            return XCTFail("Expected unsupported version")
+        }
+        XCTAssertEqual(pixels.actualFireCalls, [.init(pixel: SyncAuditLogPixel.unknownVersion, frequency: .daily)])
+    }
+
+    func testNumericVersionOneAndMissingPayloadDecodeAsAnEntry() throws {
+        let entry = try JSONDecoder().decode(AuditLogEntry.self, from: Data(#"{"id":"current","version":1}"#.utf8))
+
+        XCTAssertEqual(entry.version, AuditLogEntry.supportedVersion)
+        XCTAssertTrue(entry.payload.isEmpty)
     }
 
     func testOtherSyncRequestsDoNotOptIntoHTTPErrorResponses() throws {

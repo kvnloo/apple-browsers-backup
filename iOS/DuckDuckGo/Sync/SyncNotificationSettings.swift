@@ -18,6 +18,7 @@
 //
 
 import Core
+import DDGSync
 import Persistence
 import SyncUI_iOS
 import UIKit
@@ -70,6 +71,17 @@ final class SyncNotificationSettings: SyncNotificationSettingsProviding, SyncNot
 
     func authorizationStatus() async -> UNAuthorizationStatus {
         await notificationCenter.authorizationStatus()
+    }
+
+    func recordPermission(instrumentation: any SyncAuditLogInstrumentation = DefaultSyncAuditLogInstrumentation()) async {
+        let status = await authorizationStatus()
+        let state: SyncAuditLogPixel.PermissionState
+        switch (isEnabled, status) {
+        case (true, .authorized): state = .enabled
+        case (true, .provisional): state = .provisional
+        default: state = .disabled
+        }
+        instrumentation.record(.notificationPermission(state))
     }
 
     func requestAuthorization() async throws {

@@ -86,6 +86,7 @@ public final class DeviceActivityViewModel: ObservableObject {
     private var isReviewStateAvailable = false
     private let saveReviewState: (String, DeviceActivityReviewState) -> Void
     private let sleep: (UInt64) async throws -> Void
+    let onAppear: () -> Void
     private var accountID: String?
     private var hasMore = true
     // A new visit or account change invalidates work that is suspended at an await.
@@ -95,11 +96,13 @@ public final class DeviceActivityViewModel: ObservableObject {
                 makePageFetcher: @escaping () throws -> PageFetcher,
                 loadReviewState: @escaping (String) throws -> DeviceActivityReviewState? = { _ in nil },
                 saveReviewState: @escaping (String, DeviceActivityReviewState) -> Void = { _, _ in },
+                onAppear: @escaping () -> Void = {},
                 sleep: @escaping (UInt64) async throws -> Void = { try await Task.sleep(nanoseconds: $0) }) {
         self.accountIdentifier = accountIdentifier
         self.makePageFetcher = makePageFetcher
         self.loadReviewState = loadReviewState
         self.saveReviewState = saveReviewState
+        self.onAppear = onAppear
         self.sleep = sleep
     }
 

@@ -402,6 +402,8 @@ public class DDGSync: DDGSyncing {
     }
 
     /// The platform schedules notifications for a completed poll before its checkpoint is committed.
+    public var onSuccessfulSync: (() -> Void)?
+
     public var loginNotificationHandler: ((SyncLoginNotification) async -> Void)?
 
     private let pendingActivityDidChange = PassthroughSubject<Void, Never>()
@@ -863,13 +865,17 @@ public class DDGSync: DDGSyncing {
             })
 
         syncDidFinishCancellable = syncQueue.syncDidFinishPublisher
-            .sink(receiveValue: { [weak self] result in
-                var syncError: SyncOperationError?
-                if case let .failure(error) = result {
-                    syncError = error as? SyncOperationError
+            .sink { [weak self] outcome in
+                switch outcome {
+                case .completed:
+                    self?.syncDailyStats.onSyncFinished(with: nil)
+                    self?.onSuccessfulSync?()
+                case .skipped:
+                    self?.syncDailyStats.onSyncFinished(with: nil)
+                case .failed(let error):
+                    self?.syncDailyStats.onSyncFinished(with: error as? SyncOperationError)
                 }
-                self?.syncDailyStats.onSyncFinished(with: syncError)
-            })
+            }
 
         startSyncCancellable = dependencies.scheduler.startSyncPublisher
             .sink { [weak self] in

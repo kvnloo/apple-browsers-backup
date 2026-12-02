@@ -147,6 +147,11 @@ final class SyncService {
             let presenter = await SyncLoginNotificationService(syncService: sync, featureFlagger: featureFlagger)
             await presenter.deliver(notification)
         }
+        sync.onSuccessfulSync = {
+            Task { @MainActor in
+                await SyncNotificationSettings().recordPermission()
+            }
+        }
         sync.initializeIfNeeded()
         // Sync holds no background task during a background launch, so a sync operation suspended mid-write to the
         // App Group can get the app killed (0xdead10cc). `applicationState` reads `.background` here on every launch,

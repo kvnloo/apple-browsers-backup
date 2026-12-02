@@ -82,6 +82,7 @@ struct AuditLogEntryDecoder {
     private let deviceMapper: any RegisteredDeviceMapping
     private let thirdPartyPasswordRecoveryCache: ThirdPartyPasswordRecoveryCache?
     private let jweCompactCodec: JWECompactCodec
+    private let instrumentation: (any SyncAuditLogInstrumentation)?
     private let timestampFormatter = ISO8601DateFormatter()
     private let fractionalTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
@@ -92,11 +93,13 @@ struct AuditLogEntryDecoder {
     init(accountInfoKey: AccountInfoKey?,
          deviceMapper: any RegisteredDeviceMapping,
          thirdPartyPasswordRecoveryCache: ThirdPartyPasswordRecoveryCache? = nil,
-         jweCompactCodec: JWECompactCodec = JWECompactCodec()) {
+         jweCompactCodec: JWECompactCodec = JWECompactCodec(),
+         instrumentation: (any SyncAuditLogInstrumentation)? = nil) {
         self.accountInfoKey = accountInfoKey
         self.deviceMapper = deviceMapper
         self.thirdPartyPasswordRecoveryCache = thirdPartyPasswordRecoveryCache
         self.jweCompactCodec = jweCompactCodec
+        self.instrumentation = instrumentation
     }
 
     func decode(_ entry: AuditLogEntry, for account: SyncAccount) async throws -> AuditLogEntryDecodingResult {
@@ -129,6 +132,9 @@ struct AuditLogEntryDecoder {
                                                                        accountInfoKey: accountInfoKey,
                                                                        thirdPartyPasswordRecoveryCache: thirdPartyPasswordRecoveryCache)
         try Task.checkCancellation()
+        if let failure = mapping.auditLogDecryptionFailure {
+            instrumentation?.record(.undecryptable(failure))
+        }
         guard let device = mapping.devices.first else {
             return .unreadable(id: entry.id, reason: .invalidPayload)
         }
@@ -145,8 +151,10 @@ struct AuditLogEntryDecoder {
     }
 
     private func decryptPayload(for entry: AuditLogEntry) -> PayloadDecryptionResult {
+        let payload = entry.payload
+        guard !payload.isEmpty else { return .unreadable(.invalidPayload) }
         do {
-            guard try jweCompactCodec.protectedKeyID(in: entry.payload) != nil else {
+            guard try jweCompactCodec.protectedKeyID(in: payload) != nil else {
                 return .unreadable(.missingKeyID)
             }
         } catch {
@@ -156,7 +164,7 @@ struct AuditLogEntryDecoder {
             return .unreadable(.keyUnavailable)
         }
         do {
-            let data = try jweCompactCodec.decryptRSAOAEP256(token: entry.payload,
+            let data = try jweCompactCodec.decryptRSAOAEP256(token: payload,
                                                             privateKey: key.privateKey,
                                                             expectedKid: key.kid)
             return .decrypted(data)

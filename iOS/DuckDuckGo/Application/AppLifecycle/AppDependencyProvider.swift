@@ -154,11 +154,11 @@ final class AppDependencyProvider: DependencyProvider {
                        defaults: pixelKitDefaults,
                        parameterProvider: IOSPixelKitParameterProvider()) { (pixelName: String, headers: [String: String], parameters: [String: String], _, _, onComplete: @escaping PixelKit.CompletionBlock) in
 
-            let url = URL.pixelUrl(forPixelNamed: pixelName)
+            let url = URL.pixelUrl(forPixelNamed: pixelName).appendingParameters(parameters)
             // `PixelKit.Options.userAgent` arrives under this key, and overrides the pixel one.
             let apiHeaders = APIRequestV2.HeadersV2(userAgent: headers[PixelKit.Header.userAgent] ?? PixelUserAgent.default,
                                                     additionalHeaders: headers)
-            guard let request = APIRequestV2(url: url, method: .get, queryItems: parameters.toQueryItems(), headers: apiHeaders) else {
+            guard let request = APIRequestV2(url: url, method: .get, headers: apiHeaders) else {
                 assertionFailure("Invalid Pixel request")
                 onComplete(false, nil)
                 return

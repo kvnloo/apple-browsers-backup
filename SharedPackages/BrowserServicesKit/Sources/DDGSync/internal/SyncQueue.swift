@@ -59,7 +59,7 @@ final class SyncQueue {
     let dataProviders: [DataProviding]
     let storage: SecureStoring
     let isSyncInProgressPublisher: AnyPublisher<Bool, Never>
-    let syncDidFinishPublisher: AnyPublisher<Result<Void, Error>, Never>
+    let syncDidFinishPublisher: AnyPublisher<SyncOperationOutcome, Never>
     let syncHTTPRequestErrorPublisher: AnyPublisher<Error, Never>
     let crypter: Crypting
     let requestMaker: SyncRequestMaking
@@ -164,12 +164,8 @@ final class SyncQueue {
         operation.didStart = { [weak self] in
             self?.syncDidStartSubject.send(())
         }
-        operation.didFinish = { [weak self] error in
-            if let error {
-                self?.syncDidFinishSubject.send(.failure(error))
-            } else {
-                self?.syncDidFinishSubject.send(.success(()))
-            }
+        operation.didFinish = { [weak self] outcome in
+            self?.syncDidFinishSubject.send(outcome)
         }
         operation.didReceiveHTTPRequestError = { [weak self] error in
             self?.syncHTTPRequestErrorSubject.send(error)
@@ -186,7 +182,7 @@ final class SyncQueue {
         return queue
     }()
 
-    private let syncDidFinishSubject = PassthroughSubject<Result<Void, Error>, Never>()
+    private let syncDidFinishSubject = PassthroughSubject<SyncOperationOutcome, Never>()
     private let syncDidStartSubject = PassthroughSubject<Void, Never>()
     private let syncHTTPRequestErrorSubject = PassthroughSubject<Error, Never>()
 }

@@ -117,6 +117,7 @@ struct ProductionDependencies: SyncDependencies {
                                  accountInfoKeyFactory: accountInfoKeyFactory,
                                  deviceInfoCodec: deviceInfoCodec,
                                  unifiedDeviceListEvents: self.unifiedDeviceListEvents,
+                                 auditLogInstrumentation: DefaultSyncAuditLogInstrumentation(),
                                  isScopedAccessCredentialsEnabled: { syncFeatureFlags.isScopedAccessCredentialsEnabled() },
                                  canWriteUnifiedDeviceList: { syncFeatureFlags.canWriteUnifiedDeviceList() },
                                  canReadUnifiedDeviceList: { syncFeatureFlags.canReadUnifiedDeviceList() })

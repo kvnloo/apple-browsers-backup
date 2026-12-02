@@ -30,6 +30,7 @@ struct AccountManager: AccountManaging {
     let endpoints: Endpoints
     let api: RemoteAPIRequestCreating
     let crypter: CryptingInternal
+    private let auditLogInstrumentation: (any SyncAuditLogInstrumentation)?
     let registeredDeviceMapper: any RegisteredDeviceMapping
     let accountInfoKeys: (any AccountInfoKeyManaging)?
     let accountInfoKeyFactory: AccountInfoKeyFactory
@@ -47,6 +48,7 @@ struct AccountManager: AccountManaging {
          accountInfoKeyFactory: AccountInfoKeyFactory? = nil,
          deviceInfoCodec: DeviceInfoCoding = DeviceInfoCodec(),
          unifiedDeviceListEvents: EventMapping<UnifiedDeviceListEvent>? = nil,
+         auditLogInstrumentation: (any SyncAuditLogInstrumentation)? = nil,
          isScopedAccessCredentialsEnabled: @escaping () -> Bool,
          canWriteUnifiedDeviceList: @escaping () -> Bool = { false },
          canReadUnifiedDeviceList: @escaping () -> Bool = { false }) {
@@ -57,6 +59,7 @@ struct AccountManager: AccountManaging {
             crypter: crypter,
             isScopedAccessCredentialsEnabled: isScopedAccessCredentialsEnabled,
             canReadUnifiedDeviceList: canReadUnifiedDeviceList)
+        self.auditLogInstrumentation = auditLogInstrumentation
         self.accountInfoKeys = accountInfoKeys
         self.accountInfoKeyFactory = accountInfoKeyFactory ?? DefaultAccountInfoKeyFactory(crypter: crypter)
         self.deviceInfoCodec = deviceInfoCodec
@@ -219,6 +222,24 @@ struct AccountManager: AccountManaging {
     }
 
     func fetchAuditLog(for account: SyncAccount, cursor: AuditLogCursor?, limit: Int? = nil) async throws -> AuditLogPage {
+        do {
+            return try await readAuditLog(for: account, cursor: cursor, limit: limit)
+        } catch {
+            if !Task.isCancelled, !(error is CancellationError), (error as? URLError)?.code != .cancelled {
+                switch error {
+                case SyncError.unexpectedStatusCode(let code):
+                    auditLogInstrumentation?.record(.fetchError(statusCode: code))
+                case AuditLogError.invalidCursor:
+                    auditLogInstrumentation?.record(.fetchError(statusCode: 400))
+                default:
+                    auditLogInstrumentation?.record(.fetchError(statusCode: nil))
+                }
+            }
+            throw error
+        }
+    }
+
+    private func readAuditLog(for account: SyncAccount, cursor: AuditLogCursor?, limit: Int?) async throws -> AuditLogPage {
         guard let token = account.token else {
             throw SyncError.noToken
         }
@@ -263,27 +284,51 @@ struct AccountManager: AccountManaging {
             }
         }
         try Task.checkCancellation()
+        let entries = try await decodeAuditLogEntries(response.auditLog.entries, for: account)
+        return AuditLogPage(entries: entries, after: response.auditLog.after, before: response.auditLog.before)
+    }
+
+    private func decodeAuditLogEntries(_ auditEntries: [AuditLogEntry], for account: SyncAccount) async throws -> [AuditLogEntryDecodingResult] {
+        if auditEntries.contains(where: { $0.version != AuditLogEntry.supportedVersion }) {
+            auditLogInstrumentation?.record(.unknownVersion)
+        }
         let keyMaterial: AuditLogKeyMaterial?
-        if response.auditLog.entries.contains(where: { $0.version == AuditLogEntry.supportedVersion }) {
-            guard let accountInfoKeys else { throw AuditLogError.accountInfoKeyUnavailable }
+        if auditEntries.contains(where: { $0.version == AuditLogEntry.supportedVersion }) {
+            guard let accountInfoKeys else {
+                auditLogInstrumentation?.record(.undecryptable(.keyNotFound))
+                throw AuditLogError.accountInfoKeyUnavailable
+            }
             // Load once for the page; key-ID mismatches remain per-entry unreadable outcomes.
-            keyMaterial = try await accountInfoKeys.loadKeyForAuditLog(for: account)
+            do {
+                keyMaterial = try await accountInfoKeys.loadKeyForAuditLog(for: account)
+            } catch let error as AccountInfoKeyManagerError {
+                if !Task.isCancelled {
+                    auditLogInstrumentation?.record(.undecryptable(.keyNotFound))
+                }
+                throw error
+            }
         } else {
             keyMaterial = nil
         }
         let pagePasswordRecoveryCache = ThirdPartyPasswordRecoveryCache(recovery: keyMaterial?.passwordRecovery ?? .notAttempted)
         let decoder = AuditLogEntryDecoder(accountInfoKey: keyMaterial?.key,
                                            deviceMapper: registeredDeviceMapper,
-                                           thirdPartyPasswordRecoveryCache: pagePasswordRecoveryCache)
+                                           thirdPartyPasswordRecoveryCache: pagePasswordRecoveryCache,
+                                           instrumentation: auditLogInstrumentation)
         var entries = [AuditLogEntryDecodingResult]()
-        entries.reserveCapacity(response.auditLog.entries.count)
+        entries.reserveCapacity(auditEntries.count)
         // Validate third-party passwords against each event's snapshots separately.
         // Process events sequentially because they share mutable page caches.
-        for entry in response.auditLog.entries {
+        for entry in auditEntries {
             try Task.checkCancellation()
-            entries.append(try await decoder.decode(entry, for: account))
+            let result = try await decoder.decode(entry, for: account)
+            if case .unreadable(_, let reason) = result {
+                let keyMissing = reason == .keyUnavailable || reason == .keyIDMismatch
+                auditLogInstrumentation?.record(.undecryptable(keyMissing ? .keyNotFound : .payloadDecryptError))
+            }
+            entries.append(result)
         }
-        return AuditLogPage(entries: entries, after: response.auditLog.after, before: response.auditLog.before)
+        return entries
     }
 
     private func auditLogError(from response: HTTPResult) -> Error {
@@ -603,6 +648,27 @@ struct AuditLogEntry: Decodable {
     let id: String
     let version: String
     let payload: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, version, payload
+    }
+
+    init(id: String, version: String, payload: String) {
+        self.id = id
+        self.version = version
+        self.payload = payload
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        if let textVersion = try? container.decode(String.self, forKey: .version) {
+            version = textVersion
+        } else {
+            version = String(try container.decode(Int.self, forKey: .version))
+        }
+        payload = (try? container.decode(String.self, forKey: .payload)) ?? ""
+    }
 }
 
 struct UpdateDevices {
