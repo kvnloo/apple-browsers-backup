@@ -31,7 +31,8 @@ extension IOSLaunchSettings {
          textZoom(settings),
          fireAnimation(settings),
          autoClearOptions(settings),
-         autoClearTiming(settings)]
+         autoClearTiming(settings),
+         askToTranslatePages(settings)]
     }
 
     static func addressBarPosition(_ settings: AppSettings) -> LaunchSetting {
@@ -77,6 +78,12 @@ extension IOSLaunchSettings {
                        summary: "When Automatically Clear Data runs.",
                        options: timings,
                        name: { String(describing: $0) }) { settings.autoClearTiming = $0 }
+    }
+
+    static func askToTranslatePages(_ settings: AppSettings) -> LaunchSetting {
+        LaunchSetting("settings.askToTranslatePages", summary: "Ask to Translate Pages") { (isOn: Bool) in
+            settings.askToTranslatePages = isOn
+        }
     }
 }
 
