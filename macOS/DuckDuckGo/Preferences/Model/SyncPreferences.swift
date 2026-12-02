@@ -38,17 +38,19 @@ extension SyncDevice {
 
     // Keep aligned with the RegisteredDeviceMapper placeholder type for undecryptable devices.
     private static let unknownDeviceType = "unknown"
+    private static let tabletDeviceType = "tablet"
+    private static let desktopDeviceType = "desktop"
 
     init(_ device: RegisteredDevice) {
         let kind: Kind
         if device.credentialId == SyncCredentialID.thirdParty {
             kind = .thirdParty
-        } else if device.type == "tablet" {
+        } else if device.type == Self.tabletDeviceType {
             kind = .tablet
         } else if device.type == Self.unknownDeviceType {
             kind = .unknown
         } else {
-            kind = device.type == "desktop" ? .desktop : .mobile
+            kind = device.type == Self.desktopDeviceType ? .desktop : .mobile
         }
         self.init(kind: kind, name: device.name, id: device.id)
     }
@@ -217,6 +219,15 @@ final class SyncPreferences: ObservableObject, SyncUI_macOS.ManagementViewModel 
     @Published var isAIChatSyncEnabled: Bool = false
     @Published var isImprovedPairingFlowEnabled: Bool = false
     @Published private(set) var deviceActivityAccountID: String?
+    @Published private var pendingLoginActivity: [PendingDeviceActivity] = []
+
+    var pendingDeviceActivity: [PendingDeviceActivity] {
+        canShowNewDeviceCard ? pendingLoginActivity : []
+    }
+
+    private var canShowNewDeviceCard: Bool {
+        featureFlagger.isFeatureOn(.syncLoginAuditLog) && featureFlagger.isFeatureOn(.syncLoginNotification)
+    }
 
     private let syncPausedStateManager: any SyncPausedStateManaging
     let syncSettingsHandler: SyncSettingsViewHandling
@@ -332,6 +343,12 @@ final class SyncPreferences: ObservableObject, SyncUI_macOS.ManagementViewModel 
             .combineLatest(featureFlagger.updatesPublisher.prepend(()))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] authState, _ in self?.refreshDeviceActivityAccount(authState: authState) }
+            .store(in: &cancellables)
+
+        syncService.pendingLoginEventsPublisher
+            .map { events in events.map { PendingDeviceActivity(id: $0.id, deviceName: $0.deviceName) } }
+            .removeDuplicates()
+            .assign(to: \.pendingLoginActivity, onWeaklyHeld: self)
             .store(in: &cancellables)
 
         syncService.featureFlagsPublisher
@@ -474,17 +491,51 @@ final class SyncPreferences: ObservableObject, SyncUI_macOS.ManagementViewModel 
         }
     }
 
-    func deviceActivityReviewState(for accountID: String) throws -> DeviceActivityReviewState {
-        guard let state = try syncService.auditLogReviewState(for: accountID), state.isInitialized else {
-            return .uninitialized
+    func makeDeviceActivityViewModel(dismissing ids: Set<String>) -> DeviceActivityViewModel? {
+        guard let accountID = deviceActivityAccountID else { return nil }
+        let viewModel = DeviceActivityViewModel(
+            makePageFetcher: makeDeviceActivityPageFetcher,
+            reviewState: deviceActivityReviewState(for: accountID),
+            saveReview: { [weak self] date in
+                guard let self else { throw CancellationError() }
+                try self.saveDeviceActivityReview(through: date, for: accountID)
+            }
+        )
+        dismissPendingDeviceActivity(withIDs: ids, for: accountID)
+        return viewModel
+    }
+
+    func dismissPendingDeviceActivity(withIDs ids: Set<String>, for accountID: String) {
+        guard !ids.isEmpty, canShowNewDeviceCard else { return }
+        do {
+            guard try syncService.auditLogAccountIdentifier() == accountID else { return }
+            try syncService.dismissPendingLoginEvents(withIDs: ids)
+        } catch {
+            Logger.sync.error("Failed to dismiss pending Device Activity: \(String(reflecting: error), privacy: .private)")
         }
-        return .reviewed(through: state.reviewedThrough)
+    }
+
+    func deviceActivityReviewState(for accountID: String) -> DeviceActivityReviewState {
+        do {
+            guard let state = try syncService.auditLogReviewState(for: accountID), state.isInitialized else {
+                return .uninitialized
+            }
+            return .reviewed(through: state.reviewedThrough)
+        } catch {
+            Logger.sync.error("Failed to load Device Activity review state: \(String(reflecting: error), privacy: .private)")
+            return .unavailable
+        }
     }
 
     func saveDeviceActivityReview(through date: Date?, for accountID: String) throws {
         guard featureFlagger.isFeatureOn(.syncLoginAuditLog),
               try syncService.auditLogAccountIdentifier() == accountID else { throw CancellationError() }
-        try syncService.setAuditLogReviewState(.init(reviewedThrough: date, isInitialized: true), for: accountID)
+        do {
+            try syncService.setAuditLogReviewState(.init(reviewedThrough: date, isInitialized: true), for: accountID)
+        } catch {
+            Logger.sync.error("Failed to save Device Activity review state: \(String(reflecting: error), privacy: .private)")
+            throw error
+        }
     }
 
     // MARK: - Delegation to syncSettingsHandler
