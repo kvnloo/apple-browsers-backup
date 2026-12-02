@@ -41,8 +41,10 @@ final class AssistedOptOutPageModel: ObservableObject {
     private var observations: [NSKeyValueObservation] = []
 
     // A broker URL appears before the simulated blank page is replaced. Reveal only after a web load finishes.
+    // Try again runs on a new web view that starts on that blank page, so it hides the page again.
     func observe(_ webView: WKWebView) {
         stopObserving()
+        hasLoadedPage = false
         observations = [
             webView.observe(\.url, options: [.initial, .new]) { [weak self] webView, _ in
                 let url = webView.url.flatMap { Self.isWebURL($0) ? $0 : nil }
