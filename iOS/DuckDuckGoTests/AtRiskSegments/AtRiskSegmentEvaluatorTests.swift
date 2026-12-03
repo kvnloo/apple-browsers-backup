@@ -41,6 +41,7 @@ private final class StubDefaultBrowser: DefaultBrowserStatusProviding {
         callCount += 1
         return isDefault
     }
+    func savedIsDefaultBrowser() -> Bool? { isDefault }
 }
 
 private final class StubSettings {

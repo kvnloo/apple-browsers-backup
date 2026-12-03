@@ -285,12 +285,15 @@ struct Launching: LaunchingHandling {
                                                         syncService: syncService.sync,
                                                         freemiumDBPUserStateManager: dbpService.freemiumDBPUserStateManager,
                                                         keyValueStore: appKeyValueFileStoreService.keyValueFilesStore)
+        let atRiskSegmentInputs = AtRiskSegmentAppInputs()
         let atRiskSegmentEvaluator = AtRiskSegmentEvaluator(featureFlagger: featureFlagger,
                                                             privacyConfigurationManager: contentBlockingService.common.privacyConfigurationManager,
                                                             searchCounts: searchCountStore,
-                                                            featureUsage: featureUsageProvider)
+                                                            featureUsage: featureUsageProvider,
+                                                            inputs: atRiskSegmentInputs.withDebugOverrides())
+        let atRiskSegmentMonitorStorage: any ThrowingKeyedStoring<AtRiskSegmentMonitorKeys> = appKeyValueFileStoreService.keyValueFilesStore.throwingKeyedStoring()
         let atRiskSegmentMonitor = AtRiskSegmentMonitor(featureFlagger: featureFlagger,
-                                                        storage: appKeyValueFileStoreService.keyValueFilesStore.throwingKeyedStoring(),
+                                                        storage: atRiskSegmentMonitorStorage,
                                                         matchingSegments: atRiskSegmentEvaluator.matchingSegments)
         let remoteMessagingService = RemoteMessagingService(bookmarksDatabase: configuration.persistentStoresConfiguration.bookmarksDatabase,
                                                             database: configuration.persistentStoresConfiguration.database,
@@ -443,7 +446,11 @@ struct Launching: LaunchingHandling {
                                               usageContextProvider: usageContextProvider,
                                               promptExposureReporter: promptExposureReporter,
                                               translationModels: translationModels,
-                                              atRiskSegmentDebugSupport: AtRiskSegmentDebugSupport(searchCounts: searchCountStore,
+                                              atRiskSegmentDebugSupport: AtRiskSegmentDebugSupport(evaluator: atRiskSegmentEvaluator,
+                                                                                                   inputs: atRiskSegmentInputs,
+                                                                                                   searchCounts: searchCountStore,
+                                                                                                   featureUsage: featureUsageProvider,
+                                                                                                   monitorStorage: atRiskSegmentMonitorStorage,
                                                                                                    featureFlagger: featureFlagger)
         )
         launchBreadcrumb.mark(.mainCoordinator)
