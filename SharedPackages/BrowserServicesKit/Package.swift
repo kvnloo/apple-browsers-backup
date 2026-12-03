@@ -54,7 +54,7 @@ let package = Package(
         .package(url: "https://github.com/1024jp/GzipSwift.git", exact: "6.0.1"),
         .package(url: "https://github.com/vapor/jwt-kit.git", exact: "4.13.5"),
         .package(url: "https://github.com/pointfreeco/swift-clocks.git", exact: "1.1.1"),
-        .package(url: "https://github.com/duckduckgo/content-scope-scripts.git", revision: "924970608fb987b31d3578269114a6a64e349259"),
+        .package(url: "https://github.com/duckduckgo/content-scope-scripts.git", revision: "db64e99d137553aa94f0a150fd23b491a2a79a58"),
         .package(path: "../DDGError"),
         .package(path: "../Common"),
         .package(path: "../Persistence"),
