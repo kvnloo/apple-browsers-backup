@@ -165,7 +165,7 @@
             {
               "_comment": "fillForm can't pick a fixed option. The form requires an answer to 'Do you have an account with us?'.",
               "actionType": "executeScript",
-              "scriptPath": "scripts/beenverified-select-guest-account.js",
+              "script": "const select = root.querySelector(\"#account_type_select\");\nif (!select) throw new Error(\"account_type_select not found\");\n\nObject.getOwnPropertyDescriptor(HTMLSelectElement.prototype, \"value\").set.call(\n  select,\n  \"guest\",\n);\nselect.dispatchEvent(new Event(\"input\", { bubbles: true }));\nselect.dispatchEvent(new Event(\"change\", { bubbles: true }));\n",
               "id": "5e0c2a7b-9d41-4f86-b3e2-1a6c8d9f0e35"
             },
             {
@@ -395,7 +395,7 @@
               "_comment": "fillForm can't pick a fixed option. The form requires an answer to 'Do you have an account with us?'.",
               "actionType": "executeScript",
               "step": "Searching for your record",
-              "scriptPath": "scripts/beenverified-select-guest-account.js",
+              "script": "const select = root.querySelector(\"#account_type_select\");\nif (!select) throw new Error(\"account_type_select not found\");\n\nObject.getOwnPropertyDescriptor(HTMLSelectElement.prototype, \"value\").set.call(\n  select,\n  \"guest\",\n);\nselect.dispatchEvent(new Event(\"input\", { bubbles: true }));\nselect.dispatchEvent(new Event(\"change\", { bubbles: true }));\n",
               "id": "7b3f1d9e-2c84-4a5b-9e60-4d1f8a2c3b71"
             },
             {
