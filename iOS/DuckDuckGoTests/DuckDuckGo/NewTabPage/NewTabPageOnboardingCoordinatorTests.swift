@@ -57,6 +57,26 @@ final class NewTabPageOnboardingCoordinatorTests: XCTestCase {
         super.tearDown()
     }
 
+    // MARK: - iPad address bar mode after the end-of-journey dialog
+
+    func testWhenIPadToggleIsShownAndTryASearchWasNotSeenThenAddressBarOpensInDuckAIMode() {
+        let mode = NewTabPageOnboardingCoordinator.iPadDuckAIPathTextEntryMode(isAddressBarToggleShown: true,
+                                                                               tryAnonymousSearchMessageSeen: false)
+        XCTAssertEqual(mode, .aiChat)
+    }
+
+    func testWhenIPadToggleIsShownAndTryASearchWasSeenThenAddressBarOpensInSearchMode() {
+        let mode = NewTabPageOnboardingCoordinator.iPadDuckAIPathTextEntryMode(isAddressBarToggleShown: true,
+                                                                               tryAnonymousSearchMessageSeen: true)
+        XCTAssertNil(mode)
+    }
+
+    func testWhenToggleIsNotShownThenAddressBarOpensInSearchMode() {
+        let mode = NewTabPageOnboardingCoordinator.iPadDuckAIPathTextEntryMode(isAddressBarToggleShown: false,
+                                                                               tryAnonymousSearchMessageSeen: false)
+        XCTAssertNil(mode)
+    }
+
     func testWhenLinearOnboardingIsIncompleteThenNoDialogIsPresented() {
         tutorial.hasSeenOnboarding = false
         dialogs.specToReturn = .initial

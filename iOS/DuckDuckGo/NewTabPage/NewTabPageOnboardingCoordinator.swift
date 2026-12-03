@@ -61,6 +61,28 @@ final class NewTabPageOnboardingCoordinator {
     private var chromeDelegate: BrowserChromeDelegate? { page?.chromeDelegate }
     private var parent: UIViewController? { page?.parent }
 
+    /// `true` when the iPad address bar shows its Search/Duck.ai toggle. Always `false` on iPhone.
+    private var isIPadAddressBarToggleShown: Bool {
+        (parent as? MainViewController)?.aiChatAddressBarExperience.shouldShowModeToggle == true
+    }
+
+    private var iPadDuckAIPathTextEntryMode: TextEntryMode? {
+        Self.iPadDuckAIPathTextEntryMode(isAddressBarToggleShown: isIPadAddressBarToggleShown,
+                                         tryAnonymousSearchMessageSeen: daxDialogsManager.tryAnonymousSearchMessageSeen)
+    }
+
+    /// The mode for the iPad address bar when it opens after the end-of-journey dialog closes
+    /// ("High five!", X, or "No thanks" on the Subscription promo).
+    ///
+    /// - iPhone: the Unified Toggle Input opens in Duck.ai mode together with the dialog and pushes it down.
+    /// - iPad: the address bar would cover the dialog, so it opens in Duck.ai mode only after the dialog closes.
+    ///
+    /// Same Duck.ai path rule as iPhone in `showNextDaxDialogNew`: "Try a search" not seen.
+    /// Returns `nil` (Search mode) on the search path and on iPhone.
+    static func iPadDuckAIPathTextEntryMode(isAddressBarToggleShown: Bool, tryAnonymousSearchMessageSeen: Bool) -> TextEntryMode? {
+        isAddressBarToggleShown && !tryAnonymousSearchMessageSeen ? .aiChat : nil
+    }
+
     private var activeUnifiedInputSession: (main: MainViewController, coordinator: UnifiedToggleInputCoordinator)? {
         guard let main = parent as? MainViewController,
               let coordinator = main.unifiedToggleInputCoordinator,
@@ -139,7 +161,10 @@ final class NewTabPageOnboardingCoordinator {
             // Duck.ai tailored flow surfaces the omnibar in AI-chat mode by default so users land in the
             // experience the onboarding emphasised. Other flows pass `nil` to let the omnibar fall back
             // to its default mode (search).
-            let textEntryMode: TextEntryMode? = onboardingFlowProvider.currentOnboardingFlow == .duckAI ? .aiChat : nil
+            // iPad, Duck.ai path: Duck.ai mode too.
+            let textEntryMode: TextEntryMode? = onboardingFlowProvider.currentOnboardingFlow == .duckAI
+                ? .aiChat
+                : iPadDuckAIPathTextEntryMode
             chromeDelegate?.omniBar.beginEditing(animated: true, forTextEntryMode: textEntryMode)
         }
     }
@@ -383,7 +408,9 @@ final class NewTabPageOnboardingCoordinator {
             }
 
             // Show keyboard when manually dismiss the Dax tips.
-            self?.chromeDelegate?.omniBar.beginEditing(animated: true)
+            // End-of-journey X with no promo next: same as "High five!".
+            let textEntryMode: TextEntryMode? = spec == .final ? self?.iPadDuckAIPathTextEntryMode : nil
+            self?.chromeDelegate?.omniBar.beginEditing(animated: true, forTextEntryMode: textEntryMode)
         }
 
         let daxDialogView = makeDialog(for: spec, factory: factory,
