@@ -1,7 +1,7 @@
 {
   "name": "BeenVerified",
   "url": "beenverified.com",
-  "version": "0.12.5",
+  "version": "0.12.6",
   "optOutUrl": "https://www.beenverified.com/svc/optout/search/optouts",
   "mirrorSites": [
     {
@@ -314,6 +314,7 @@
           "actionType": "userAssist",
           "step": "Opening BeenVerified",
           "handOffAfterMs": 10000,
+          "highlight": "//input[@name='cf-turnstile-response']/parent::*",
           "completeWhen": [
             {
               "type": "element",
@@ -588,7 +589,7 @@
             },
             {
               "actionType": "expectation",
-              "step": "Confirming removal",
+              "step": "Waiting for the confirmation email",
               "expectations": [
                 {
                   "type": "element",
@@ -652,7 +653,7 @@
             },
             {
               "actionType": "expectation",
-              "step": "Confirming removal",
+              "step": "Waiting for the confirmation email",
               "expectations": [
                 {
                   "type": "text",
