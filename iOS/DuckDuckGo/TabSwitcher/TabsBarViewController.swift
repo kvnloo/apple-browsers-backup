@@ -49,6 +49,9 @@ protocol TabsBarDelegate: NSObjectProtocol {
     func tabsBarDidRequestOpenDataClearingSettings(_ controller: TabsBarViewController)
     /// False while a flow owns the Fire sheet (Duck.ai Fire onboarding), so it can't be left via Settings.
     func tabsBarOffersDataClearingSettings(_ controller: TabsBarViewController) -> Bool
+    /// Lets a flow that owns the Fire step (Duck.ai Fire onboarding) handle the Fire tap itself.
+    /// Returns `true` if it did, so the tab bar doesn't show its own Fire sheet.
+    func tabsBarDidRequestFireForOnboarding(_ controller: TabsBarViewController) -> Bool
     func tabsBarDidRequestDismissContextualSheet(_ controller: TabsBarViewController, completion: @escaping () -> Void)
 
 }
@@ -377,7 +380,10 @@ class TabsBarViewController: UIViewController {
     }
 
     @objc private func onFireButtonPressed() {
-        
+        if delegate?.tabsBarDidRequestFireForOnboarding(self) == true {
+            return
+        }
+
         func showClearDataAlert() {
             guard let tabManager, let daxDialogsManager else {
                 assertionFailure("TabsBarViewController is not configured properly. Check MainViewController.loadTabsBarIfNeeded()")
@@ -1312,6 +1318,14 @@ extension MainViewController: TabsBarDelegate {
 
     func tabsBarOffersDataClearingSettings(_ controller: TabsBarViewController) -> Bool {
         !duckAIFireOnboardingFlow.isRunning
+    }
+
+    func tabsBarDidRequestFireForOnboarding(_ controller: TabsBarViewController) -> Bool {
+        // Use the iPhone Fire entry point, which runs the Duck.ai Fire onboarding:
+        // "Delete This Chat", then a new tab, then onboarding completes.
+        guard duckAIFireOnboardingFlow.isRunning else { return false }
+        performFirePressed(prefersSheet: false)
+        return true
     }
 
     func tabsBarDidRequestDismissContextualSheet(_ controller: TabsBarViewController, completion: @escaping () -> Void) {
