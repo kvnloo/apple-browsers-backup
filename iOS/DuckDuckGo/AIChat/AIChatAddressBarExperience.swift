@@ -51,15 +51,20 @@ struct AIChatAddressBarExperience: AIChatAddressBarExperienceProviding {
     private let aiChatSettings: AIChatSettingsProvider
     private let userInterfaceIdiomProvider: UserInterfaceIdiomProviding
     private let largeWidthProvider: LargeWidthProviding
+    /// The Search / Duck.ai choice made in onboarding but not yet saved to settings.
+    /// Settings are updated when contextual onboarding ends. `nil` outside onboarding.
+    private let pendingOnboardingSearchInputChoice: () -> Bool?
 
     init(featureFlagger: FeatureFlagger,
          aiChatSettings: AIChatSettingsProvider,
          userInterfaceIdiomProvider: UserInterfaceIdiomProviding = SystemUserInterfaceIdiomProvider(),
-         largeWidthProvider: LargeWidthProviding = AppWidthObserver.shared) {
+         largeWidthProvider: LargeWidthProviding = AppWidthObserver.shared,
+         pendingOnboardingSearchInputChoice: @escaping () -> Bool? = { nil }) {
         self.featureFlagger = featureFlagger
         self.aiChatSettings = aiChatSettings
         self.userInterfaceIdiomProvider = userInterfaceIdiomProvider
         self.largeWidthProvider = largeWidthProvider
+        self.pendingOnboardingSearchInputChoice = pendingOnboardingSearchInputChoice
     }
 
     var isIPadAIToggleExperienceEnabled: Bool {
@@ -81,9 +86,11 @@ struct AIChatAddressBarExperience: AIChatAddressBarExperienceProviding {
         return aiChatSettings.isAIChatAddressBarUserSettingsEnabled
     }
 
+    /// Uses the pending onboarding choice first, like the iPhone Unified Toggle Input
+    /// (`isAIChatSearchInputToggleEnabledForCurrentOnboardingState()`).
     var shouldShowModeToggle: Bool {
         isIPadAIToggleExperienceEnabled
-            && aiChatSettings.isAIChatSearchInputUserSettingsEnabled
+            && (pendingOnboardingSearchInputChoice() ?? aiChatSettings.isAIChatSearchInputUserSettingsEnabled)
     }
 }
 
