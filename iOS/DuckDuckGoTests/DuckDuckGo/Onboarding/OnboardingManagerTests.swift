@@ -210,6 +210,7 @@ struct OnboardingFlowConfiguration {
         let sut = OnboardingManager(
             appDefaults: AppSettingsMock(),
             featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.onboardingDuckAIFlow]),
+            isIphone: true,
             tutorialSettings: tutorialSettings,
             sharedPixelsStorage: sharedPixelStorage
         )
@@ -350,6 +351,7 @@ struct OnboardingFlowConfiguration {
         let sut = OnboardingManager(
             appDefaults: AppSettingsMock(),
             featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.onboardingDuckAIFlow]),
+            isIphone: true,
             tutorialSettings: tutorialSettings,
             sharedPixelsStorage: sharedPixelStorage
         )
