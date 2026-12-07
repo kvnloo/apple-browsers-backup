@@ -17,6 +17,7 @@
 //  limitations under the License.
 //
 
+import OfflineGames
 import WebKit
 import Core
 import Combine
@@ -232,6 +233,7 @@ class TabViewController: UIViewController {
     private enum ActionableErrorPage {
         case safariRedirectLoop(URL)
         case tabTermination
+        case offlineGame
     }
     private var actionableErrorPage: ActionableErrorPage?
     private var isAfterTabTermination: Bool {
@@ -2505,6 +2507,13 @@ class TabViewController: UIViewController {
         errorActionButton.isHidden = true
         errorReportBrokenSiteButton.isHidden = true
         actionableErrorPage = nil
+    }
+
+    private func showOfflineGameButton() {
+        actionableErrorPage = .offlineGame
+        errorActionButton.setTitle(OfflineGame.playTitle, for: .normal)
+        errorActionButton.isHidden = false
+        error.layoutIfNeeded()
     }
 
     private func showSafariRedirectLoopError(for url: URL) {
@@ -4832,9 +4841,7 @@ extension TabViewController: WKNavigationDelegate {
             performBlobNavigation(navigationAction, completion: completion)
         
         case .duck:
-            if navigationAction.isTargetingMainFrame {
-                duckPlayerNavigationHandler.handleDuckNavigation(navigationAction, webView: webView)
-            }
+            handleDuckNavigation(navigationAction, to: url)
             completion(.cancel)
 
         case .unknown:
@@ -4984,6 +4991,9 @@ extension TabViewController: WKNavigationDelegate {
         if !(error.failedUrl?.isCustomURLScheme() ?? false) {
             url = error.failedUrl
             showError(message: error.localizedDescription)
+            if OfflineGame.isOffline(error), featureFlagger.isFeatureOn(.offlineGames) {
+                showOfflineGameButton()
+            }
             PixelKit.fire(Pixel.Event.webViewErrorPageShown)
         }
 
@@ -5891,9 +5901,33 @@ extension TabViewController: UserContentControllerDelegate {
         case .tabTermination:
             tabTerminationErrorPageInstrumentation.reloadSelected()
             refresh()
+        case .offlineGame:
+            presentOfflineGames { [weak self] in self?.refresh() }
         case nil:
             return
         }
+    }
+
+    private func handleDuckNavigation(_ navigationAction: WKNavigationAction, to url: URL) {
+        guard navigationAction.isTargetingMainFrame else { return }
+        guard url.host == OfflineGame.indexURL.host, featureFlagger.isFeatureOn(.offlineGames) else {
+            duckPlayerNavigationHandler.handleDuckNavigation(navigationAction, webView: webView)
+            return
+        }
+        // Like a URL tabURLInterceptor cancels: keep the tab's page, or close a tab that has none.
+        self.url = webView.url
+        presentOfflineGames { [weak self] in
+            guard let self, self.currentlyLoadedURL == nil else { return }
+            self.delegate?.tabDidRequestClose(self)
+        }
+    }
+
+    private func presentOfflineGames(onClose: (() -> Void)? = nil) {
+        let games = OfflineGameViewController()
+        games.onClose = onClose
+        let navigation = UINavigationController(rootViewController: games)
+        navigation.modalPresentationStyle = .fullScreen
+        present(navigation, animated: true)
     }
 
     @objc
@@ -5906,7 +5940,7 @@ extension TabViewController: UserContentControllerDelegate {
         case .safariRedirectLoop:
             SafariRedirectPixel.reportBrokenSiteFromErrorPage.fireDailyAndCount()
             entryPoint = .errorPage
-        case nil:
+        case .offlineGame, nil:
             return
         }
 
