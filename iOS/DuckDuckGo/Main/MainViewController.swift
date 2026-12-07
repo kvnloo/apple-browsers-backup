@@ -7021,6 +7021,10 @@ extension MainViewController: OmniBarDelegate {
             verticalSizeClass: traitCollection.verticalSizeClass
         )
 
+        func belowReservedRegions(_ height: CGFloat) -> CGFloat {
+            min(height, sheetHeightLimitBelowReservedRegions() ?? height)
+        }
+
         func configureSheetPresentationController(_ sheet: UISheetPresentationController) {
             if context == .newTabPage {
                 if #available(iOS 16.0, *) {
@@ -7028,9 +7032,9 @@ extension MainViewController: OmniBarDelegate {
                     sheet.detents = [
                         .custom { context in
                             let mediumHeight = UISheetPresentationController.Detent.medium().resolvedValue(in: context) ?? contentHeight
-                            return min(contentHeight, mediumHeight)
+                            return belowReservedRegions(min(contentHeight, mediumHeight))
                         },
-                        .custom { _ in contentHeight }
+                        .custom { _ in belowReservedRegions(contentHeight) }
                     ]
                 } else {
                     sheet.detents = [.medium()]
@@ -7044,10 +7048,10 @@ extension MainViewController: OmniBarDelegate {
                 }
                 sheet.detents = [
                     .custom { context in
-                        fitsWithinMediumHeight(in: context) ? contentHeight : max(openBookmarksVisibleHeight, mediumHeight(in: context))
+                        belowReservedRegions(fitsWithinMediumHeight(in: context) ? contentHeight : max(openBookmarksVisibleHeight, mediumHeight(in: context)))
                     },
                     .custom { context in
-                        fitsWithinMediumHeight(in: context) ? contentHeight : context.maximumDetentValue
+                        belowReservedRegions(fitsWithinMediumHeight(in: context) ? contentHeight : context.maximumDetentValue)
                     }
                 ]
             } else {
@@ -7075,6 +7079,23 @@ extension MainViewController: OmniBarDelegate {
         }
 
         self.present(controller, animated: true)
+    }
+
+    /// The tallest a sheet can be without its top edge running under a reserved region at the top of the screen,
+    /// such as the status column on iPhone Duo's outer screen, which sheets don't avoid by themselves.
+    private func sheetHeightLimitBelowReservedRegions() -> CGFloat? {
+#if canImport(UIKit, _version: 9127.0.85)
+        guard #available(iOS 27.1, *) else { return nil }
+        let lowestTopRegionEdge = view.reservedRegions(kind: .occlusion)
+            .map(\.frame)
+            .filter { $0.minY < view.bounds.midY }
+            .map(\.maxY)
+            .max()
+        guard let lowestTopRegionEdge else { return nil }
+        return view.bounds.height - view.safeAreaInsets.bottom - lowestTopRegionEdge
+#else
+        return nil
+#endif
     }
 
     @objc func onBookmarksPressed() {
