@@ -30,7 +30,6 @@ import FoundationExtensions
 import History
 import MaliciousSiteProtection
 import DDGNavigation
-import OfflineGames
 import Onboarding
 import os.log
 import PageRefreshMonitor
@@ -765,7 +764,6 @@ protocol TabDelegate: ContentOverlayUserScriptDelegate {
             updateTitle()
         }
     }
-    private var offlineGameNetworkWatcher: OfflineGameNetworkWatcher?
     let permissions: PermissionModel
 
     @Published private(set) var isLoading: Bool = false {
@@ -1635,17 +1633,6 @@ extension Tab/*: NavigationResponder*/ { // to be moved to Tab+Navigation.swift
         } else {
             PixelKit.fire(ErrorPagePixel.errorPageShownOther(error: error), frequency: .dailyAndStandard)
         }
-
-        offlineGameNetworkWatcher = offersGames && OfflineGame.isOffline(error) ? OfflineGameNetworkWatcher { [weak self] isOnline in
-            Task { @MainActor in
-                guard let self else { return }
-                guard let error = self.error, OfflineGame.isOffline(error) else {
-                    self.offlineGameNetworkWatcher = nil
-                    return
-                }
-                self.webView.evaluateJavaScript(OfflineGame.networkScript(isOnline: isOnline), completionHandler: nil)
-            }
-        } : nil
 
         if alternate {
             webView.loadAlternateHTML(html, baseURL: .error, forUnreachableURL: url)
