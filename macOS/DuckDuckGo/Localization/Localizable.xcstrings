@@ -79588,13 +79588,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "new",
-                  "value" : "%d game that works without a connection"
+                  "value" : "%d game, no connection needed"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "new",
-                  "value" : "%d games that work without a connection"
+                  "value" : "%d games, no connection needed"
                 }
               }
             }
@@ -79609,7 +79609,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Games that work without a connection"
+            "value" : "Games that need no connection"
           }
         }
       }
@@ -79621,7 +79621,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "DuckDuckGo Games"
+            "value" : "Stuck offline? Play a game"
           }
         }
       }
