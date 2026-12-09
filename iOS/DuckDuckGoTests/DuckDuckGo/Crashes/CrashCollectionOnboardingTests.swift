@@ -19,7 +19,6 @@
 
 import Testing
 import UIKit
-import BrowserServicesKit
 @testable import DuckDuckGo
 
 @MainActor
@@ -30,7 +29,7 @@ struct CrashCollectionOnboardingTests {
           .timeLimit(.minutes(1)))
     func swipeDownClosesLikeCloseButton() {
         let settings = AppSettingsMock()
-        let onboarding = CrashCollectionOnboarding(appSettings: settings, featureFlagger: MockFeatureFlagger())
+        let onboarding = CrashCollectionOnboarding(appSettings: settings)
         let anchor = UIViewController()
         let prompt = CrashReportPrompt()
         prompt.anchorProvider = { anchor }
@@ -55,7 +54,7 @@ struct CrashCollectionOnboardingTests {
     @Test("A report waiting for launch prompts isn't shown once the user has decided", .timeLimit(.minutes(1)))
     func waitingReportFollowsDecisionMadeMeanwhile() {
         let settings = AppSettingsMock()
-        let onboarding = CrashCollectionOnboarding(appSettings: settings, featureFlagger: MockFeatureFlagger())
+        let onboarding = CrashCollectionOnboarding(appSettings: settings)
         let anchor = UIViewController()
         var isReady = false
         let prompt = CrashReportPrompt()
