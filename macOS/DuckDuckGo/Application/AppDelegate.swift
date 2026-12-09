@@ -1173,7 +1173,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                               permissionManager: permissionManager)
         notificationService = UserNotificationAuthorizationService()
 
-        webCacheManager = WebCacheManager(fireproofDomains: fireproofDomains)
+        webCacheManager = WebCacheManager(fireproofDomains: fireproofDomains,
+                                          isOfflineGamesEnabled: { [featureFlagger] in featureFlagger.isFeatureOn(.offlineGames) })
 
         if featureFlagger.isFeatureOn(.aiChatNativeStorage),
            let appSupportURL = Self.duckAiNativeStorageBaseURL() {
