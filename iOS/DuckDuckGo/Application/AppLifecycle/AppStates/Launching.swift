@@ -496,8 +496,9 @@ struct Launching: LaunchingHandling {
         if let location = DuckAIWidgetsLocation.appGroup() {
             let availability = DuckAIRecentChatsWidgetAvailability(featureFlagger: featureFlagger, aiChatSettings: aiChatSettings)
             recentChatsWidgetWriter = DuckAIRecentChatsWidgetWriter(chatsObserver: duckAiNativeStorageHandler as? DuckAiNativeChatsObserving,
+                                                                    readFile: { try? duckAiNativeStorageHandler?.getFile(uuid: $0)?.data },
                                                                     isAvailable: { availability.isAvailable },
-                                                                    fileURL: location.recentChatsFileURL)
+                                                                    location: location)
         }
         let aiChatService = AIChatService(
             aiChatSettings: aiChatSettings,
