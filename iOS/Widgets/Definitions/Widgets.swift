@@ -238,8 +238,6 @@ struct Widgets: WidgetBundle {
 
     private func makeWidgets() -> some Widget {
         if #available(iOS 17, *) {
-            // Debug and Alpha builds only, until the widget launches.
-            #if DEBUG || ALPHA
             return WidgetBundleBuilder.buildBlock(QuickActionsSmallWidget(),
                                                   QuickActionsMediumWidget(),
                                                   FavoritesWidget(),
@@ -248,15 +246,6 @@ struct Widgets: WidgetBundle {
                                                   SearchWidget(),
                                                   DuckAIRecentChatsHomeScreenWidget(),
                                                   lockScreenWidgets)
-            #else
-            return WidgetBundleBuilder.buildBlock(QuickActionsSmallWidget(),
-                                                  QuickActionsMediumWidget(),
-                                                  FavoritesWidget(),
-                                                  PasswordsWidget(),
-                                                  VPNBundle().body,
-                                                  SearchWidget(),
-                                                  lockScreenWidgets)
-            #endif
         }
         
         if #available(iOS 16.0, *) {
