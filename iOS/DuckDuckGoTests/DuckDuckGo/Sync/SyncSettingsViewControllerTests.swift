@@ -707,11 +707,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
 
     @MainActor
     func test_WhenAccountRemoved_ErrorHandlerSyncDidTurnOffCalled() async {
-        let deletion = Task { await vc.confirmAndDeleteAllData() }
-        await Task.yield()
-
-        vc.onConfirmAndDeleteAllData?()
-        let didDelete = await deletion.value
+        let didDelete = await vc.deleteAllData()
 
         XCTAssertTrue(didDelete)
         XCTAssertTrue(errorHandler.syncDidTurnOffCalled)
@@ -1462,7 +1458,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
     @MainActor
     func testWhenOpenedFromBookmarksPromoWithRedesignOnThenShowsSyncAnotherDevicePrompt() async {
         let vc = makeVC(source: SyncSettingsViewController.SourceConstants.bookmarksPromotion,
-                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign, .syncImprovedPairingFlow]))
+                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign]))
         let promptShown = expectSyncAnotherDevicePrompt(in: vc)
 
         vc.loadViewIfNeeded()
@@ -1473,7 +1469,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
     @MainActor
     func testWhenOpenedFromPasswordsPromoWithRedesignOnThenShowsSyncAnotherDevicePrompt() async {
         let vc = makeVC(source: SyncSettingsViewController.SourceConstants.passwordsPromotion,
-                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign, .syncImprovedPairingFlow]))
+                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign]))
         let promptShown = expectSyncAnotherDevicePrompt(in: vc)
 
         vc.loadViewIfNeeded()
@@ -1484,7 +1480,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
     @MainActor
     func testWhenOpenedFromAIChatPromoWithRedesignOnThenShowsSyncAnotherDevicePrompt() async {
         let vc = makeVC(source: SyncSettingsViewController.SourceConstants.aiChatPromotion,
-                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign, .syncImprovedPairingFlow]))
+                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign]))
         let promptShown = expectSyncAnotherDevicePrompt(in: vc)
 
         vc.loadViewIfNeeded()
@@ -1495,7 +1491,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
     @MainActor
     func testWhenOpenedFromAIChatPromoWithRedesignOffThenShowsSyncAnotherDevicePrompt() async {
         let vc = makeVC(source: SyncSettingsViewController.SourceConstants.aiChatPromotion,
-                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncImprovedPairingFlow]))
+                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: []))
         let promptShown = expectSyncAnotherDevicePrompt(in: vc)
 
         vc.loadViewIfNeeded()
@@ -1506,7 +1502,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
     @MainActor
     func testWhenOpenedFromBookmarksPromoWithRedesignOffThenDoesNotStartSetup() async {
         let vc = makeVC(source: SyncSettingsViewController.SourceConstants.bookmarksPromotion,
-                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncImprovedPairingFlow]))
+                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: []))
         let promptShown = expectSyncAnotherDevicePrompt(in: vc)
         promptShown.isInverted = true
 
@@ -1521,7 +1517,7 @@ final class SyncSettingsViewControllerTests: XCTestCase {
         let syncService = MockDDGSyncing(authState: .inactive, isSyncInProgress: false)
         syncService.featureFlags = SyncFeatureFlags.all.subtracting(.accountCreation)
         let vc = makeVC(source: SyncSettingsViewController.SourceConstants.bookmarksPromotion,
-                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign, .syncImprovedPairingFlow]),
+                        featureFlagger: MockFeatureFlagger(enabledFeatureFlags: [.syncPromotionRedesign]),
                         syncService: syncService)
         let promptShown = expectSyncAnotherDevicePrompt(in: vc)
         promptShown.isInverted = true
