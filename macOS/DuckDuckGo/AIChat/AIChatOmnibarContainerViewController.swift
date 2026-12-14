@@ -2238,7 +2238,6 @@ final class AIChatOmnibarContainerViewController: NSViewController {
             guard let self else { return }
             var imagesAdded = self.omnibarController.activeImageAttachments.count
             let imageCap = self.omnibarController.imageAttachmentsDisplayCap
-            var pendingFiles = self.omnibarController.activeFileDescriptors
             var firstFileError: String?
 
             for url in urls {
@@ -2252,6 +2251,8 @@ final class AIChatOmnibarContainerViewController: NSViewController {
                         Self.makeFileAttachment(from: url)
                     }).value else { continue }
                     let descriptor = AIChatAttachmentValidator.FileDescriptor(attachment)
+                    // Read after the await: a tab PDF may have attached while this file was inspected.
+                    let pendingFiles = self.omnibarController.activeFileDescriptors
 
                     // Size / total-size / page / type / encryption reject the file outright. Count is
                     // handled separately by the `displayCap` (one-over) cue below, so we pass
@@ -2275,7 +2276,6 @@ final class AIChatOmnibarContainerViewController: NSViewController {
 
                     self.omnibarController.addFileAttachmentToActiveTab(attachment)
                     self.omnibarController.pixelHandler.fire(.fileAttached)
-                    pendingFiles.append(descriptor)
                 }
             }
 
