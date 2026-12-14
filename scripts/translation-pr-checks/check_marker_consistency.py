@@ -34,14 +34,16 @@ Licensed under the Apache License, Version 2.0
 
 import argparse
 import os
+import re
 import sys
-from typing import Callable, Dict, List, Tuple
+from typing import Callable, Dict, List, Set, Tuple
 
 from localization_utils import (
     get_changed_files,
     get_files_content_at_base,
     get_search_paths,
     parse_strings_file,
+    parse_stringsdict_file_full,
     parse_xcstrings,
 )
 
@@ -187,8 +189,40 @@ def check_strings_file(path: str, only_changed_keys=None, rule: Rule = marker_ru
 # .xcstrings
 # =============================================================================
 
+def unescape_strings_value(value: str) -> str:
+    escapes = {'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}
+    return re.sub(r'\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{4}|.)',
+                  lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) == 5 else escapes.get(m.group(1), m.group(1)),
+                  value)
+
+
+def plist_strings(value) -> Set[str]:
+    if isinstance(value, str):
+        return {value}
+    if isinstance(value, dict):
+        return set().union(*[plist_strings(v) for v in value.values()]) if value else set()
+    return set()
+
+
+def legacy_translations(catalog_path: str, locales: List[str]) -> Dict[str, Dict[str, Set[str]]]:
+    """The base branch's .strings and .stringsdict translations for a catalog that replaced them in this PR."""
+    parent, table = os.path.dirname(catalog_path), os.path.splitext(os.path.basename(catalog_path))[0]
+    files = {locale: [os.path.join(parent, f"{locale}.lproj", f"{table}{suffix}") for suffix in (".strings", ".stringsdict")]
+             for locale in locales}
+    base = get_files_content_at_base([file for pair in files.values() for file in pair])
+    translations: Dict[str, Dict[str, Set[str]]] = {}
+    for locale, (strings_file, stringsdict_file) in files.items():
+        values = translations.setdefault(locale, {})
+        for key, value in parse_strings_file(base.get(strings_file, "")).items():
+            values.setdefault(unescape_strings_value(key), set()).add(unescape_strings_value(value))
+        for key, entry in parse_stringsdict_file_full(base.get(stringsdict_file, "")).items():
+            values.setdefault(key, set()).update(plist_strings(entry))
+    return translations
+
+
 def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule: Rule = marker_rule,
-                         recheck_on_source_change: bool = True) -> List[Finding]:
+                         recheck_on_source_change: bool = True,
+                         carried_over: Dict[str, Dict[str, Set[str]]] = None) -> List[Finding]:
     source_lang = new_data.get("sourceLanguage", "en")
     findings: List[Finding] = []
     old_strings = (old_data or {}).get("strings", {})
@@ -214,6 +248,8 @@ def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule:
             old_leaves = flatten_localization(old_locs.get(locale, {})) if old_data is not None else {}
             for sub_path, loc_value in new_leaves.items():
                 if old_data is not None and not source_changed and old_leaves.get(sub_path) == loc_value:
+                    continue
+                if loc_value in (carried_over or {}).get(locale, {}).get(key, set()):
                     continue
                 # Only compare leaves the source has at the same subpath. No
                 # top-level fallback: a locale plural category the source lacks
@@ -276,8 +312,14 @@ def check_changed(platform: str, rule: Rule = marker_rule, recheck_on_source_cha
     for path in xcstrings_files:
         new_data = parse_xcstrings(read_file(path))
         old_data = parse_xcstrings(base_xc.get(path, ""))
+        carried_over = None
+        if not base_xc.get(path):
+            locales = sorted({locale for entry in new_data.get("strings", {}).values()
+                              for locale in entry.get("localizations", {})})
+            carried_over = legacy_translations(path, locales)
         findings.extend(check_xcstrings_data(new_data, path, old_data=old_data, rule=rule,
-                                             recheck_on_source_change=recheck_on_source_change))
+                                             recheck_on_source_change=recheck_on_source_change,
+                                             carried_over=carried_over))
 
     return findings
 
