@@ -1,13 +1,13 @@
 {
-  "originHash" : "8a1bb9c7055809b2232bfe3d54707856cb0d99676db5f319bdbce233acc48c52",
+  "originHash" : "7a58c210b0440d877d86494be71c1a0e529257e950cab26e6383e4ef07317fb1",
   "pins" : [
     {
       "identity" : "content-scope-scripts",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/duckduckgo/content-scope-scripts.git",
       "state" : {
-        "revision" : "7f5cf44415227720c5e97ae2ac87f778ef6437c9",
-        "version" : "24.5.0"
+        "branch" : "pr-releases/codex/ntp-attachment-error-telemetry",
+        "revision" : "9dcefab76d0b95f8260be89095b8a82119b3f2d0"
       }
     },
     {

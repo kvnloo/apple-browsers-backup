@@ -1,5 +1,5 @@
 {
-  "originHash" : "eb69819633c3602565c164be3e08e685dd5a120f338b78eddc4007a9bee62740",
+  "originHash" : "449dc45c585f87531a0b01b3f6555d271573a55cb99c9bc0ca6b86fd6b7e5de6",
   "pins" : [
     {
       "identity" : "apple-toolbox",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/duckduckgo/content-scope-scripts.git",
       "state" : {
-        "revision" : "7f5cf44415227720c5e97ae2ac87f778ef6437c9",
-        "version" : "24.5.0"
+        "branch" : "pr-releases/codex/ntp-attachment-error-telemetry",
+        "revision" : "9dcefab76d0b95f8260be89095b8a82119b3f2d0"
       }
     },
     {
