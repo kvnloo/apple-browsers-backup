@@ -233,7 +233,8 @@ public final class NewTabPageOmnibarClient: NewTabPageUserScriptClient {
             pastedTextLimits: configProvider.pastedTextLimits,
             enablePerTabModelPick: configProvider.isModelPickPerTab,
             imageGenerationModelId: perTabImageGenerationModelId,
-            promptSuggestions: configProvider.promptSuggestions
+            promptSuggestions: configProvider.promptSuggestions,
+            fileAttachmentsUnavailable: modelsProvider.map { $0.attachmentLimits == nil }
         )
     }
 
@@ -366,7 +367,8 @@ public final class NewTabPageOmnibarClient: NewTabPageUserScriptClient {
             pastedTextLimits: configProvider.pastedTextLimits,
             enablePerTabModelPick: configProvider.isModelPickPerTab,
             imageGenerationModelId: perTabImageGenerationModelId,
-            promptSuggestions: configProvider.promptSuggestions
+            promptSuggestions: configProvider.promptSuggestions,
+            fileAttachmentsUnavailable: modelsProvider.map { $0.attachmentLimits == nil }
         )
         pushMessage(named: MessageName.onConfigUpdate.rawValue, params: config)
     }
