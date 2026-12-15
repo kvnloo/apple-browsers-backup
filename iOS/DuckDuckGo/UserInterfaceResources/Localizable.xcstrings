@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
     " " : {
       "localizations" : {
         "bg" : {
@@ -773,6 +776,16 @@
         }
       }
     },
+    "%@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -928,6 +941,17 @@
         }
       }
     },
+    "%@: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
     "%@s" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1082,6 +1106,21 @@
           }
         }
       }
+    },
+    "%lf%%" : {
+      "shouldTranslate" : false
+    },
+    "%lld" : {
+
+    },
+    "%lld Bookmarks" : {
+      "shouldTranslate" : false
+    },
+    "%lld items" : {
+      "shouldTranslate" : false
+    },
+    "%llds" : {
+      "shouldTranslate" : false
     },
     "(%@)" : {
       "localizations" : {
@@ -1699,6 +1738,12 @@
         }
       }
     },
+    "0.0.0.0" : {
+
+    },
+    "AI Chat" : {
+      "shouldTranslate" : false
+    },
     "Account" : {
       "localizations" : {
         "bg" : {
@@ -1853,6 +1898,9 @@
         }
       }
     },
+    "Alert Playground" : {
+      "shouldTranslate" : false
+    },
     "Allow Duck.ai to do the following:" : {
 
     },
@@ -1872,6 +1920,12 @@
 
     },
     "Allow Duck.ai to use Find in Page on this tab?" : {
+
+    },
+    "Allow Once" : {
+
+    },
+    "Allow in This Chat" : {
 
     },
     "Available Products" : {
@@ -2027,6 +2081,9 @@
           }
         }
       }
+    },
+    "Birth Year" : {
+      "shouldTranslate" : false
     },
     "Broker JSON:" : {
       "localizations" : {
@@ -2490,6 +2547,9 @@
         }
       }
     },
+    "CPM" : {
+      "shouldTranslate" : false
+    },
     "CUSTOM CELL CONTENT" : {
       "localizations" : {
         "bg" : {
@@ -2643,6 +2703,9 @@
           }
         }
       }
+    },
+    "Cancel Snooze" : {
+
     },
     "Cancel is not allowed more than once" : {
       "localizations" : {
@@ -2798,6 +2861,15 @@
         }
       }
     },
+    "Change Tier" : {
+      "shouldTranslate" : false
+    },
+    "Chat with Duck.ai in DuckDuckGo" : {
+
+    },
+    "Check for email confirmation" : {
+      "shouldTranslate" : false
+    },
     "Checking for existing account..." : {
       "localizations" : {
         "bg" : {
@@ -2951,6 +3023,15 @@
           }
         }
       }
+    },
+    "City" : {
+      "shouldTranslate" : false
+    },
+    "Clear" : {
+      "shouldTranslate" : false
+    },
+    "Close" : {
+
     },
     "Cohort:" : {
       "localizations" : {
@@ -3568,6 +3649,9 @@
         }
       }
     },
+    "ContentScope Experiments" : {
+      "shouldTranslate" : false
+    },
     "Contextual Session Timer" : {
       "localizations" : {
         "bg" : {
@@ -3721,6 +3805,12 @@
           }
         }
       }
+    },
+    "Continue opt-out" : {
+      "shouldTranslate" : false
+    },
+    "Crashes" : {
+      "shouldTranslate" : false
     },
     "Current Dismiss Count: %@" : {
       "extractionState" : "stale",
@@ -3877,6 +3967,9 @@
         }
       }
     },
+    "Current Dismiss Count: %lld" : {
+      "shouldTranslate" : false
+    },
     "Current Subscriptions" : {
       "localizations" : {
         "bg" : {
@@ -4030,6 +4123,9 @@
           }
         }
       }
+    },
+    "Custom AI Chat URL" : {
+      "shouldTranslate" : false
     },
     "Custom Duration" : {
       "localizations" : {
@@ -4339,6 +4435,9 @@
         }
       }
     },
+    "Custom Timer Duration" : {
+      "shouldTranslate" : false
+    },
     "Custom URL: %@" : {
       "localizations" : {
         "bg" : {
@@ -4647,6 +4746,33 @@
         }
       }
     },
+    "Default" : {
+      "shouldTranslate" : false
+    },
+    "Default Browser Prompt" : {
+      "shouldTranslate" : false
+    },
+    "Delete All" : {
+      "shouldTranslate" : false
+    },
+    "Delete RMF Messages" : {
+      "shouldTranslate" : false
+    },
+    "Dialog style" : {
+      "shouldTranslate" : false
+    },
+    "Disable DuckDuckGo VPN" : {
+
+    },
+    "Disables the DuckDuckGo VPN" : {
+
+    },
+    "Dismisses the DuckPlayer welcome message" : {
+
+    },
+    "Don’t Allow" : {
+
+    },
     "Duck Address" : {
       "localizations" : {
         "bg" : {
@@ -4801,7 +4927,19 @@
         }
       }
     },
+    "Duck.ai" : {
+
+    },
+    "Duck.ai Chat" : {
+
+    },
+    "Duck.ai Voice" : {
+
+    },
     "Duck.ai can take these actions without asking again in this chat." : {
+
+    },
+    "DuckDuckGo Search" : {
 
     },
     "DuckDuckGo for iOS" : {
@@ -4957,6 +5095,24 @@
           }
         }
       }
+    },
+    "DuckPlayer" : {
+      "shouldTranslate" : false
+    },
+    "Edit" : {
+      "shouldTranslate" : false
+    },
+    "Edit Hostname" : {
+      "shouldTranslate" : false
+    },
+    "Enable DuckDuckGo VPN" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Enables the DuckDuckGo VPN" : {
+
     },
     "Enrolled" : {
       "localizations" : {
@@ -5420,6 +5576,9 @@
         }
       }
     },
+    "Experiment Cohort (FeatureFlagger)" : {
+      "shouldTranslate" : false
+    },
     "Experiment:" : {
       "localizations" : {
         "bg" : {
@@ -5728,6 +5887,9 @@
         }
       }
     },
+    "Export CSV" : {
+      "shouldTranslate" : false
+    },
     "External ID: %@" : {
       "localizations" : {
         "bg" : {
@@ -5881,6 +6043,15 @@
           }
         }
       }
+    },
+    "Fade in new page" : {
+      "shouldTranslate" : false
+    },
+    "Favorites" : {
+
+    },
+    "Feature Flag (FeatureFlagger)" : {
+      "shouldTranslate" : false
     },
     "Feature Flag:" : {
       "localizations" : {
@@ -6036,6 +6207,15 @@
         }
       }
     },
+    "Filter" : {
+      "shouldTranslate" : false
+    },
+    "Fire Button" : {
+
+    },
+    "First Name" : {
+      "shouldTranslate" : false
+    },
     "Flag: %@" : {
       "localizations" : {
         "bg" : {
@@ -6189,6 +6369,12 @@
           }
         }
       }
+    },
+    "Force Refresh" : {
+      "shouldTranslate" : false
+    },
+    "Hostname" : {
+      "shouldTranslate" : false
     },
     "Install Extension" : {
       "localizations" : {
@@ -6344,6 +6530,9 @@
         }
       }
     },
+    "Install from Files..." : {
+      "shouldTranslate" : false
+    },
     "Installed Extensions (%@)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6498,6 +6687,30 @@
           }
         }
       }
+    },
+    "Installed Extensions (%lld)" : {
+      "shouldTranslate" : false
+    },
+    "Instantly delete your browsing history and start a new private search in DuckDuckGo." : {
+
+    },
+    "Instantly generate a new private Duck Address from the Control Center." : {
+
+    },
+    "Invalidate" : {
+      "shouldTranslate" : false
+    },
+    "Invalidate Refresh Token" : {
+      "shouldTranslate" : false
+    },
+    "Invalidate the %@ refresh token on the server?" : {
+      "shouldTranslate" : false
+    },
+    "Last Name" : {
+      "shouldTranslate" : false
+    },
+    "Launches Duck.ai from the Control Center." : {
+
     },
     "Loading available products..." : {
       "localizations" : {
@@ -6806,6 +7019,12 @@
           }
         }
       }
+    },
+    "Local" : {
+      "shouldTranslate" : false
+    },
+    "Local Valid (refresh if expired)" : {
+      "shouldTranslate" : false
     },
     "Maestro Launch Arguments:" : {
       "localizations" : {
@@ -7269,6 +7488,9 @@
         }
       }
     },
+    "Main Button Action" : {
+      "shouldTranslate" : false
+    },
     "Message" : {
       "localizations" : {
         "bg" : {
@@ -7577,6 +7799,9 @@
         }
       }
     },
+    "Middle Name" : {
+      "shouldTranslate" : false
+    },
     "Min Version:" : {
       "localizations" : {
         "bg" : {
@@ -7730,6 +7955,12 @@
           }
         }
       }
+    },
+    "New Tab Transition" : {
+      "shouldTranslate" : false
+    },
+    "No Results" : {
+      "shouldTranslate" : false
     },
     "No active subscriptions" : {
       "localizations" : {
@@ -8501,6 +8732,9 @@
         }
       }
     },
+    "No results for \"%@\"" : {
+      "shouldTranslate" : false
+    },
     "No results found" : {
       "localizations" : {
         "bg" : {
@@ -9117,6 +9351,27 @@
         }
       }
     },
+    "Old keyboard" : {
+      "shouldTranslate" : false
+    },
+    "Open a private chat with Duck.ai" : {
+
+    },
+    "Open your favorites from the Control Center." : {
+
+    },
+    "Open your passwords from the Control Center." : {
+
+    },
+    "Opens the video in DuckPlayer for privacy protection" : {
+
+    },
+    "Opt Out" : {
+      "shouldTranslate" : false
+    },
+    "Opt-in dialog" : {
+      "shouldTranslate" : false
+    },
     "Opting Out..." : {
       "localizations" : {
         "bg" : {
@@ -9270,6 +9525,15 @@
           }
         }
       }
+    },
+    "Passwords" : {
+
+    },
+    "Play" : {
+
+    },
+    "Plays the video in DuckPlayer" : {
+
     },
     "Previews" : {
       "localizations" : {
@@ -10041,6 +10305,18 @@
         }
       }
     },
+    "Prompt Coordination" : {
+      "shouldTranslate" : false
+    },
+    "Purchase Result" : {
+      "shouldTranslate" : false
+    },
+    "RMF UI previews" : {
+      "shouldTranslate" : false
+    },
+    "Refresh" : {
+      "shouldTranslate" : false
+    },
     "Relatives: %@" : {
       "localizations" : {
         "bg" : {
@@ -10195,6 +10471,18 @@
         }
       }
     },
+    "Reload" : {
+      "shouldTranslate" : false
+    },
+    "Remove" : {
+      "shouldTranslate" : false
+    },
+    "Remove From Keychain" : {
+      "shouldTranslate" : false
+    },
+    "Remove the %@ from the keychain?" : {
+      "shouldTranslate" : false
+    },
     "Reset" : {
       "localizations" : {
         "bg" : {
@@ -10348,6 +10636,21 @@
           }
         }
       }
+    },
+    "Reset App Rating Prompt (Debug Only)" : {
+      "shouldTranslate" : false
+    },
+    "Reset Autoconsent Prompt" : {
+      "shouldTranslate" : false
+    },
+    "Reset Cooldown" : {
+      "shouldTranslate" : false
+    },
+    "Reset Custom URL" : {
+      "shouldTranslate" : false
+    },
+    "Reset Modal Cooldown (Debug Only)" : {
+      "shouldTranslate" : false
     },
     "Reset Pill Dismiss Count" : {
       "localizations" : {
@@ -10657,6 +10960,18 @@
         }
       }
     },
+    "Reset Prompt Exposure State (Debug Only)" : {
+      "shouldTranslate" : false
+    },
+    "Reset RMF Cooldown (Debug Only)" : {
+      "shouldTranslate" : false
+    },
+    "Reset app launch flag" : {
+      "shouldTranslate" : false
+    },
+    "Reset to %@" : {
+      "shouldTranslate" : false
+    },
     "Reset to Default" : {
       "localizations" : {
         "bg" : {
@@ -10810,6 +11125,9 @@
           }
         }
       }
+    },
+    "Reset to design defaults" : {
+      "shouldTranslate" : false
     },
     "Results" : {
       "localizations" : {
@@ -10965,6 +11283,12 @@
         }
       }
     },
+    "Resume VPN" : {
+
+    },
+    "Resumes the DuckDuckGo VPN" : {
+
+    },
     "Rollout:" : {
       "localizations" : {
         "bg" : {
@@ -11118,6 +11442,12 @@
           }
         }
       }
+    },
+    "Rounded corners" : {
+      "shouldTranslate" : false
+    },
+    "Run Selected Broker" : {
+      "shouldTranslate" : false
     },
     "Save" : {
       "localizations" : {
@@ -11273,6 +11603,12 @@
         }
       }
     },
+    "Save Login Previews" : {
+      "shouldTranslate" : false
+    },
+    "Save Test Message" : {
+      "shouldTranslate" : false
+    },
     "Scanning..." : {
       "localizations" : {
         "bg" : {
@@ -11426,6 +11762,12 @@
           }
         }
       }
+    },
+    "Search" : {
+
+    },
+    "Search privately in DuckDuckGo" : {
+
     },
     "Secondary / Second Action" : {
       "localizations" : {
@@ -11581,6 +11923,9 @@
         }
       }
     },
+    "Seconds" : {
+      "shouldTranslate" : false
+    },
     "Set Custom AI Chat URL" : {
       "localizations" : {
         "bg" : {
@@ -11734,6 +12079,42 @@
           }
         }
       }
+    },
+    "Shake your device or press ⌃⌘Z in the Simulator to open this screen quickly." : {
+      "shouldTranslate" : false
+    },
+    "Show Example Prompt" : {
+      "shouldTranslate" : false
+    },
+    "Show opt-in dialog" : {
+      "shouldTranslate" : false
+    },
+    "Simulate CPM Messaging Breakage" : {
+      "shouldTranslate" : false
+    },
+    "Slow motion (4×)" : {
+      "shouldTranslate" : false
+    },
+    "Spring instead of curve" : {
+      "shouldTranslate" : false
+    },
+    "Start a new search from the Control Center." : {
+
+    },
+    "Start a new voice search from the Control Center." : {
+
+    },
+    "Start a private voice chat with Duck.ai" : {
+
+    },
+    "Start a voice chat in Duck.ai from the Control Center." : {
+
+    },
+    "Start a voice chat with Duck.ai in DuckDuckGo" : {
+
+    },
+    "State (2 letters)" : {
+      "shouldTranslate" : false
     },
     "State:" : {
       "localizations" : {
@@ -12351,6 +12732,12 @@
         }
       }
     },
+    "Swipe left on any item below to pin it for quick access." : {
+      "shouldTranslate" : false
+    },
+    "Tab manager stays still" : {
+      "shouldTranslate" : false
+    },
     "Title" : {
       "localizations" : {
         "bg" : {
@@ -12504,6 +12891,15 @@
           }
         }
       }
+    },
+    "Toggle DuckDuckGo VPN from the Control Center Widget" : {
+
+    },
+    "Toggles the DuckDuckGo VPN from the Control Center widget" : {
+
+    },
+    "Tokens" : {
+      "shouldTranslate" : false
     },
     "Total stored: %@" : {
       "extractionState" : "stale",
@@ -12660,6 +13056,12 @@
         }
       }
     },
+    "Total stored: %lld" : {
+      "shouldTranslate" : false
+    },
+    "UI Test Overrides" : {
+      "shouldTranslate" : false
+    },
     "UIAlert" : {
       "localizations" : {
         "bg" : {
@@ -12814,6 +13216,27 @@
         }
       }
     },
+    "Uninstall All Extensions" : {
+      "shouldTranslate" : false
+    },
+    "Usage" : {
+      "shouldTranslate" : false
+    },
+    "View JSON" : {
+      "shouldTranslate" : false
+    },
+    "View Mode" : {
+      "shouldTranslate" : false
+    },
+    "Voice Search" : {
+
+    },
+    "Watch in DuckPlayer" : {
+
+    },
+    "Web Extensions" : {
+      "shouldTranslate" : false
+    },
     "Web Extensions not available" : {
       "localizations" : {
         "bg" : {
@@ -12967,6 +13390,9 @@
           }
         }
       }
+    },
+    "Welcome Pill" : {
+      "shouldTranslate" : false
     },
     "Will attach to EXISTING account" : {
       "localizations" : {
@@ -24792,7 +25218,6 @@
     },
     "addWidget.settings.secondParagraph.%@" : {
       "comment" : "Replacement string is a plus button icon.",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "bg" : {
           "stringUnit" : {
@@ -209358,6 +209783,9 @@
           }
         }
       }
+    },
+    "https://duck.ai" : {
+      "shouldTranslate" : false
     },
     "ics.add-to-calendar.multiple-events" : {
       "comment" : "Toast shown when a tapped .ics calendar link contains more than one event, which we can't auto-add",
