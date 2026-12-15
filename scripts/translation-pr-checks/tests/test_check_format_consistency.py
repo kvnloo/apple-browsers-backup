@@ -26,13 +26,13 @@ def catalog(english, translations):
 
 
 
-def new_count_catalog(german_variant):
-    def localization(text, variant):
+def new_count_catalog(german_variant, german_argument=2, german_specifier='d'):
+    def localization(variant, argument, specifier):
         return {'stringUnit': {'state': 'translated', 'value': '%1$@, %2$#@items@'}, 'substitutions': {'items': {
-            'argNum': 2, 'formatSpecifier': 'd', 'variations': {'plural': {
+            'argNum': argument, 'formatSpecifier': specifier, 'variations': {'plural': {
                 form: {'stringUnit': {'state': 'translated', 'value': variant}} for form in ('one', 'other')}}}}}
     return json.dumps({'sourceLanguage': 'en', 'strings': {'browsing.menu.item.with.new.count': {'localizations': {
-        'en': localization('', '%d new'), 'de': localization('', german_variant)}}}})
+        'en': localization('%d new', 2, 'd'), 'de': localization(german_variant, german_argument, german_specifier)}}}})
 
 
 def trackers_catalog(locale, variants):
@@ -122,6 +122,42 @@ class FormatConsistencyCheckTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn('de: Extra integer argument 1', result.stdout)
+
+    def testWhenATranslationsSubstitutionReadsAnotherArgumentAndItsVariantFollowsThenTheCheckFails(self):
+        self.commit_base({CATALOG: new_count_catalog('%2$d neu')})
+        self.write(CATALOG, new_count_catalog('%1$d neue Einträge', german_argument=1))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('de: Plural variable items is argument 1, English has 2', result.stdout)
+        self.assertIn('de: Extra integer argument 1', result.stdout)
+
+    def testWhenOnlyATranslationsSubstitutionArgumentChangesThenTheCheckFails(self):
+        self.commit_base({CATALOG: new_count_catalog('%d neu')})
+        self.write(CATALOG, new_count_catalog('%d neu', german_argument=1))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('de: Plural variable items is argument 1, English has 2', result.stdout)
+
+    def testWhenATranslationsSubstitutionFormatsAnotherTypeThenTheCheckFails(self):
+        self.commit_base({CATALOG: new_count_catalog('%d neu')})
+        self.write(CATALOG, new_count_catalog('%d neu', german_specifier='@'))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('de: Plural variable items is object, English has integer', result.stdout)
+
+    def testWhenATranslationsSubstitutionUsesAnotherIntegerSpecifierThenTheCheckPasses(self):
+        self.commit_base({CATALOG: new_count_catalog('%d neu')})
+        self.write(CATALOG, new_count_catalog('%d neue', german_specifier='lld'))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 0, result.stdout)
 
     def testWhenAOneVariantKeepsTheCountEnglishWritesAsOneThenTheCheckPasses(self):
         slovak = {'one': '*%2$@, %3$@* a *%1$d ďalší* vás sledoval', 'few': '*%2$@, %3$@* a *%1$d ďalšie* vás sledovali',

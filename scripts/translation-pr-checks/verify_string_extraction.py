@@ -184,12 +184,19 @@ def multiline_literal(body: str, indentation: str) -> str:
     return re.sub(r'(?<!\\)((?:\\\\)*)\\\n', r'\1', '\n'.join(lines))
 
 
-def extract_string_value_for_key(content: str, key: str) -> Optional[str]:
-    """Extract the value parameter of the NSLocalizedString call for a key, as written in the Swift literal."""
+def call_for_key(content: str, key: str) -> Optional[str]:
+    """The arguments of the NSLocalizedString call for a key."""
     match = re.search(rf'NSLocalizedString\s*\(\s*"{re.escape(key)}"', content)
     if not match:
         return None
-    arguments = call_arguments(content, content.index('(', match.start()))
+    return call_arguments(content, content.index('(', match.start()))
+
+
+def extract_string_value_for_key(content: str, key: str) -> Optional[str]:
+    """Extract the value parameter of the NSLocalizedString call for a key, as written in the Swift literal."""
+    arguments = call_for_key(content, key)
+    if arguments is None:
+        return None
     multiline = re.search(r'\bvalue:\s*"""[ \t]*\n(.*?)\n([ \t]*)"""', arguments, re.DOTALL)
     if multiline:
         return multiline_literal(multiline.group(1), multiline.group(2))
@@ -405,20 +412,43 @@ def file_targets(file_path: str) -> Optional[Set[str]]:
     return None
 
 
+MAIN_BUNDLES = {'.main', 'Bundle.main'}
+MODULE_BUNDLES = {'.module', 'Bundle.module'}
+
+
+def owned_catalogs(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> Optional[List[str]]:
+    """The String Catalogs a call's string belongs in: the catalog of the call's table in each target that builds
+    the code, so a shared source needs it in every one of their catalogs. None when that can't be read: the code
+    isn't in a target, or the call reads another bundle's strings."""
+    current_content, _ = get_file_contents(swift_file)
+    call = call_for_key(current_content, key)
+    targets = file_targets(swift_file)
+    if call is None or not targets:
+        return None
+    bundle = re.search(r'\bbundle:\s*([\w.]+)', call)
+    package = any(target.startswith('package:') for target in targets)
+    if bundle and bundle.group(1) not in (MODULE_BUNDLES if package else MAIN_BUNDLES):
+        return None
+    table = re.search(r'\btableName:\s*"([^"]+)"', call)
+    name = f"{table.group(1) if table else 'Localizable'}.xcstrings"
+    return [path for path in string_files.get('xcstrings', [])
+            if os.path.basename(path) == name and f'{os.sep}scripts{os.sep}assets{os.sep}' not in path
+            and (file_targets(path) or set()) & targets]
+
+
 def has_outdated_english(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> bool:
-    """Whether a String Catalog of a target that builds this code keeps other English than the code gives. A shared
-    source is built by several targets, so each of their catalogs that has the key must match. When the targets
-    can't be read, every catalog that gains the key in this change, or had the code's English for it on the base
-    branch, must match. When neither finds a catalog, one with the code's English is enough."""
+    """Whether a String Catalog the string belongs in keeps other English than the code gives. When the catalogs it
+    belongs in can't be read, every catalog that gains the key in this change, or had the code's English for it on
+    the base branch, must match. When none is found, one with the code's English is enough."""
     current_content, base_content = get_file_contents(swift_file)
     literal = extract_string_value_for_key(current_content, key)
     localizations = catalog_english_localizations(key, string_files)
     if literal is None or not localizations:
         return False
     code_value = swift_literal_value(literal)
-    targets = file_targets(swift_file)
-    if targets:
-        fed = [english for path, english in localizations.items() if (file_targets(path) or set()) & targets]
+    owned = owned_catalogs(swift_file, key, string_files)
+    if owned is not None:
+        fed = [english for path, english in localizations.items() if path in owned]
     else:
         base_literal = extract_string_value_for_key(base_content, key)
         base_value = swift_literal_value(base_literal) if base_literal is not None else None
@@ -428,6 +458,11 @@ def has_outdated_english(swift_file: str, key: str, string_files: Dict[str, List
     if fed:
         return not all(matches_english(english, code_value) for english in fed)
     return not any(matches_english(english, code_value) for english in localizations.values())
+
+
+def lacks_owned_entry(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> bool:
+    """Whether a String Catalog the string belongs in doesn't have its key."""
+    return any(not check_key_in_xcstrings(key, path) for path in owned_catalogs(swift_file, key, string_files) or [])
 
 
 def find_key_in_string_files(key: str, string_files: Dict[str, List[str]]) -> Optional[str]:
@@ -521,7 +556,7 @@ def verify_string_changes(platform: str) -> Tuple[List[str], List[str]]:
 
         for key in new_keys:
             string_file = find_key_in_string_files(key, string_files)
-            if not string_file:
+            if not string_file or lacks_owned_entry(swift_file, key, string_files):
                 missing_new_keys.append(f"{swift_file}::{key}")
             elif has_outdated_english(swift_file, key, string_files):
                 missing_modified_keys.append(f"{swift_file}::{key}")
@@ -530,7 +565,7 @@ def verify_string_changes(platform: str) -> Tuple[List[str], List[str]]:
 
         for key in modified_keys:
             string_file = find_key_in_string_files(key, string_files)
-            if not string_file:
+            if not string_file or lacks_owned_entry(swift_file, key, string_files):
                 missing_modified_keys.append(f"{swift_file}::{key}")
             elif string_file.endswith('.xcstrings'):
                 if has_outdated_english(swift_file, key, string_files):

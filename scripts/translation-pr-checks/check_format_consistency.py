@@ -30,7 +30,7 @@ import sys
 from typing import Dict, List, Tuple
 
 from check_marker_consistency import Finding, check_all, check_changed
-from translation_rules import format_problems
+from translation_rules import format_problems, substitution_problems
 
 PLURAL_CATEGORIES = {"zero", "one", "two", "few", "many", "other"}
 
@@ -74,8 +74,10 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.all:
-        return report(check_all(args.platform, rule=format_rule), mode_label="in the tree")
-    return report(check_changed(args.platform, rule=format_rule, recheck_on_source_change=False),
+        return report(check_all(args.platform, rule=format_rule, localization_rule=substitution_problems),
+                      mode_label="in the tree")
+    return report(check_changed(args.platform, rule=format_rule, recheck_on_source_change=False,
+                                localization_rule=substitution_problems),
                   mode_label="introduced by this PR")
 
 

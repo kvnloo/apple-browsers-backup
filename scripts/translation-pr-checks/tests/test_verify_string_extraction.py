@@ -250,6 +250,29 @@ class VerifyStringExtractionTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def testWhenASharedProjectSourceAddsAStringThatOnlyOneTargetsCatalogHasThenTheCheckFails(self):
+        self.commit_base({PROJECT: project(), WIDGET_SOURCE: swift(localized('vpn', 'VPN')),
+                          CATALOG: catalog({'vpn': 'VPN'}), WIDGET_CATALOG: catalog({'vpn': 'VPN'})})
+        self.write(WIDGET_SOURCE, swift(localized('vpn', 'VPN'), localized('vpn.on', 'On')))
+        self.write(CATALOG, catalog({'vpn': 'VPN', 'vpn.on': 'On'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('New strings missing from string files', result.stdout)
+        self.assertIn('Key: vpn.on', result.stdout)
+
+    def testWhenASharedProjectSourceAddsAStringThatEveryTargetsCatalogHasThenTheCheckPasses(self):
+        self.commit_base({PROJECT: project(), WIDGET_SOURCE: swift(localized('vpn', 'VPN')),
+                          CATALOG: catalog({'vpn': 'VPN'}), WIDGET_CATALOG: catalog({'vpn': 'VPN'})})
+        self.write(WIDGET_SOURCE, swift(localized('vpn', 'VPN'), localized('vpn.on', 'On')))
+        self.write(CATALOG, catalog({'vpn': 'VPN', 'vpn.on': 'On'}))
+        self.write(WIDGET_CATALOG, catalog({'vpn': 'VPN', 'vpn.on': 'On'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

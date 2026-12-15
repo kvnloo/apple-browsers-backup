@@ -116,6 +116,28 @@ def tag_problem(translation: str, english: str) -> Optional[str]:
     return None
 
 
+def substitution_problems(translation: Dict, english: Dict) -> List[str]:
+    """Describe each substitution of an xcstrings translation that reads another argument, or formats it as another
+    type, than the English substitution of the same name. Foundation formats a plural variable with the translation's
+    own argNum and formatSpecifier, so a different one reads the wrong argument."""
+    problems = []
+    english_substitutions = english.get('substitutions') if isinstance(english.get('substitutions'), dict) else {}
+    substitutions = translation.get('substitutions') if isinstance(translation.get('substitutions'), dict) else {}
+    for name, substitution in sorted(substitutions.items()):
+        source = english_substitutions.get(name)
+        if not isinstance(substitution, dict) or not isinstance(source, dict):
+            continue
+        if substitution.get('argNum') != source.get('argNum'):
+            problems.append(f"Plural variable {name} is argument {substitution.get('argNum')}, "
+                            f"English has {source.get('argNum')}")
+            continue
+        kind, english_kind = (SPECIFIER_TYPES.get(str(entry.get('formatSpecifier', 'd'))[-1:], entry.get('formatSpecifier'))
+                              for entry in (substitution, source))
+        if kind != english_kind:
+            problems.append(f"Plural variable {name} is {kind}, English has {english_kind}")
+    return problems
+
+
 def format_problems(translation: str, english: str, plural: bool, first_position: int = 1,
                     english_variants: Optional[List[str]] = None) -> List[str]:
     """Every rule's problem with a translation, compared with the English text at the same place. A plural variant's

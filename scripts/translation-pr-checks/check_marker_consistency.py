@@ -53,6 +53,7 @@ MARKER = "**"
 Finding = Tuple[str, str, str, List[str]]
 # (english, translation, subpath of the value in its localization[, first_position, english_variants]) -> issues
 Rule = Callable[..., List[str]]
+LocalizationRule = Callable[[Dict, Dict], List[str]]
 
 
 def count_markers(value: str) -> int:
@@ -267,7 +268,8 @@ def legacy_translations(catalog_path: str, locales: List[str]) -> Dict[str, Dict
 
 def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule: Rule = marker_rule,
                          recheck_on_source_change: bool = True,
-                         carried_over: Dict[str, Dict[str, Set[str]]] = None) -> List[Finding]:
+                         carried_over: Dict[str, Dict[str, Set[str]]] = None,
+                         localization_rule: Optional[LocalizationRule] = None) -> List[Finding]:
     source_lang = new_data.get("sourceLanguage", "en")
     findings: List[Finding] = []
     old_strings = (old_data or {}).get("strings", {})
@@ -291,6 +293,10 @@ def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule:
                 continue
             new_leaves = flatten_localization(loc_entry)
             old_leaves = flatten_localization(old_locs.get(locale, {})) if old_data is not None else {}
+            if localization_rule and (old_data is None or source_changed or old_locs.get(locale) != loc_entry):
+                issues = localization_rule(loc_entry, localizations.get(source_lang, {}))
+                if issues:
+                    findings.append((key, path, locale, issues))
             for sub_path, loc_value in new_leaves.items():
                 if old_data is not None and not source_changed and old_leaves.get(sub_path) == loc_value:
                     continue
@@ -299,8 +305,8 @@ def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule:
                 source_value, english_variants = english_counterparts(sub_path, source_leaves)
                 if source_value is None:
                     continue
-                position = (argument_position(loc_entry, sub_path)
-                            or argument_position(localizations.get(source_lang, {}), sub_path) or 1)
+                position = (argument_position(localizations.get(source_lang, {}), sub_path)
+                            or argument_position(loc_entry, sub_path) or 1)
                 issues = rule(source_value, loc_value, sub_path, position, english_variants)
                 if issues:
                     display_key = f"{key} [{sub_path}]" if sub_path else key
@@ -312,7 +318,8 @@ def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule:
 # Modes
 # =============================================================================
 
-def check_changed(platform: str, rule: Rule = marker_rule, recheck_on_source_change: bool = True) -> List[Finding]:
+def check_changed(platform: str, rule: Rule = marker_rule, recheck_on_source_change: bool = True,
+                  localization_rule: Optional[LocalizationRule] = None) -> List[Finding]:
     """PR mode: keys changed vs the base branch, plus, with recheck_on_source_change, every locale of any key
     whose English source changed — a source-only marker edit must re-check the
     existing (unchanged) translations against the new source."""
@@ -362,12 +369,14 @@ def check_changed(platform: str, rule: Rule = marker_rule, recheck_on_source_cha
             carried_over = legacy_translations(path, locales)
         findings.extend(check_xcstrings_data(new_data, path, old_data=old_data, rule=rule,
                                              recheck_on_source_change=recheck_on_source_change,
-                                             carried_over=carried_over))
+                                             carried_over=carried_over,
+                                             localization_rule=localization_rule))
 
     return findings
 
 
-def check_all(platform: str, rule: Rule = marker_rule) -> List[Finding]:
+def check_all(platform: str, rule: Rule = marker_rule,
+              localization_rule: Optional[LocalizationRule] = None) -> List[Finding]:
     """Audit mode: every string in the platform."""
     findings: List[Finding] = []
     for root_path in get_search_paths(platform):
@@ -379,7 +388,8 @@ def check_all(platform: str, rule: Rule = marker_rule) -> List[Finding]:
                 if filename.endswith(".strings"):
                     findings.extend(check_strings_file(full, rule=rule))
                 elif filename.endswith(".xcstrings"):
-                    findings.extend(check_xcstrings_data(parse_xcstrings(read_file(full)), full, rule=rule))
+                    findings.extend(check_xcstrings_data(parse_xcstrings(read_file(full)), full, rule=rule,
+                                                         localization_rule=localization_rule))
     return findings
 
 
