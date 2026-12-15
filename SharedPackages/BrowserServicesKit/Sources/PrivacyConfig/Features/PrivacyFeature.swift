@@ -238,11 +238,6 @@ public enum MacOSBrowserConfigSubfeature: String, PrivacySubfeature {
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221128319329886
     case onboardingSegmentedExperiment
 
-    /// Routes reload-after-error through `_evaluateJavaScriptWithoutUserGesture` instead of the
-    /// legacy `javascript:` URL trampoline. Kill switch — disable remotely to revert to the
-    /// trampoline if the SPI ever misbehaves.
-    case newErrorPageReload
-
     /// "Sort by name permanently" — permanently reorders a bookmark folder's direct children alphabetically.
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1217076881156357?focus=true
     case bookmarksReorderByName
@@ -554,9 +549,6 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
     /// https://app.asana.com/1/137249556945/project/72649045549333/task/1221073716715221
     case chipRedesign
 
-    /// Enables the cap on how many open tabs can be attached (native omnibar and NTP). Kill switch.
-    case tabAttachmentLimit
-
     /// Enables deleting recent AI chats from the New Tab Page omnibar
     case ntpSuggestionsDeletion
 
@@ -588,9 +580,6 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
 
     /// Lets the duckduckgo.com homepage list the user's Duck.ai chats under its chat box.
     case homepageChatSuggestions
-
-    /// Displays the Duck.ai shortcut in the iPad browser chrome (tabs bar).
-    case iPadChromeShortcut
 
     /// Single Duck.ai menu button in the iPad tabs bar.
     case iPadChromeMenuButton
@@ -885,6 +874,14 @@ public enum PrivacyProSubfeature: String, Equatable, PrivacySubfeature {
 
     /// Gates the cancellation flow shown from "Cancel Subscription" in Subscription Settings.
     case subscriptionCancellationFlow
+
+    /// Gates "Keep Subscription" in Subscription Settings, which turns renewal back on for an App Store subscription.
+    /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221291923595743
+    case subscriptionUndoCancellation
+
+    /// Kill switch for retrying "Keep Subscription" once when renewal is still off after a successful re-purchase.
+    /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221390971820150
+    case subscriptionUndoCancellationRetry
 
     /// Gates "Withdraw from Contract" in Subscription Settings, letting international Stripe subscribers withdraw for a full refund.
     case stripeInternationalSubscriptionWithdrawal
