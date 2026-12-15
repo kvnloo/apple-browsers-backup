@@ -10,6 +10,8 @@ import: merges each locale's translated entries from the catalogs Smartling retu
         are skipped, so they never overwrite a translation. So are entries whose English has changed since the
         job was submitted, translations that lack a plural form their language uses, or one the catalog's
         translation has and the English still uses, and files that don't name a catalog in the repo.
+sync-storyboards: brings each storyboard's catalog in line with the storyboard's text.
+        The export leaves out, with a warning, a catalog that is out of date with its storyboard.
 check-extraction: fails when a build extracted a string from code that its target's catalog doesn't have, has
         marked stale, or has with other English, so a string is never left out of an export, or sent with old
         English, because its catalog wasn't synced.
@@ -22,8 +24,10 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional
 
@@ -91,13 +95,23 @@ def source_catalog(catalog: Dict) -> Dict:
     return {'sourceLanguage': 'en', 'strings': strings, 'version': catalog.get('version', '1.0')}
 
 
-def export(root: Path, platform: str, out_dir: Path) -> List[Path]:
-    """Write one source catalog per platform catalog into out_dir, replacing what an earlier export left there."""
+def export(root: Path, platform: str, out_dir: Path, complete: bool = False) -> List[Path]:
+    """Write one source catalog per platform catalog into out_dir, replacing what an earlier export left there.
+    With complete, a catalog out of date with its storyboard fails the export instead of being left out."""
+    outdated = outdated_storyboard_catalogs(root, platform) if storyboard_catalogs(root, platform) else []
+    if outdated and complete:
+        raise SystemExit('Out of date with their storyboards: ' + ', '.join(outdated) + '. Run: '
+                         f'python3 scripts/smartling/string_catalogs.py sync-storyboards --platform {platform}')
+    for path in outdated:
+        print(f'::warning::Not exporting {path}: it is out of date with its storyboard. Run: '
+              f'python3 scripts/smartling/string_catalogs.py sync-storyboards --platform {platform}', file=sys.stderr)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob('*.xcstrings'):
         old.unlink()
     files = []
     for path in platform_catalogs(root, platform):
+        if path in outdated:
+            continue
         catalog = source_catalog(load(root / path))
         if not catalog['strings']:
             continue
@@ -105,6 +119,69 @@ def export(root: Path, platform: str, out_dir: Path) -> List[Path]:
         file.write_text(dumps(catalog), encoding='utf-8')
         files.append(file)
     return files
+
+
+def storyboard(root: Path, path: str) -> Optional[Path]:
+    """The Base.lproj storyboard or xib a catalog holds the strings of, if any."""
+    catalog = root / path
+    for suffix in ('.storyboard', '.xib'):
+        file = catalog.parent / 'Base.lproj' / (catalog.stem + suffix)
+        if file.exists():
+            return file
+    return None
+
+
+def storyboard_text(file: Path) -> Dict[str, str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        strings = Path(tmp) / 'storyboard.strings'
+        subprocess.run(['ibtool', '--export-strings-file', str(strings), str(file)], check=True,
+                       capture_output=True)
+        return json.loads(subprocess.check_output(['plutil', '-convert', 'json', '-o', '-', str(strings)]))
+
+
+def storyboard_catalogs(root: Path, platform: str) -> List[str]:
+    return [path for path in platform_catalogs(root, platform) if storyboard(root, path)]
+
+
+def synced_with_storyboard(catalog: Dict, text: Dict[str, str]) -> Dict:
+    """The catalog with the storyboard's English: new strings added, removed ones stale, and changed ones updated with
+    their translations marked for review."""
+    source = catalog.get('sourceLanguage', 'en')
+    strings = json.loads(json.dumps(catalog.get('strings', {})))
+    for key, entry in strings.items():
+        if key not in text:
+            entry['extractionState'] = 'stale'
+    for key, value in text.items():
+        entry = strings.setdefault(key, {'extractionState': 'extracted_with_value', 'localizations': {}})
+        if entry.get('extractionState') == 'stale':
+            entry['extractionState'] = 'extracted_with_value'
+        localizations = entry.setdefault('localizations', {})
+        if localizations.get(source, {}).get('stringUnit', {}).get('value') != value:
+            if source in localizations:
+                for locale, localization in localizations.items():
+                    for unit in string_units(localization) if locale != source else []:
+                        unit['state'] = 'needs_review'
+            localizations[source] = {'stringUnit': {'state': 'translated', 'value': value}}
+        entry['localizations'] = {k: localizations[k] for k in sorted(localizations)}
+    return {**catalog, 'strings': {k: strings[k] for k in sorted(strings)}}
+
+
+def outdated_storyboard_catalogs(root: Path, platform: str) -> List[str]:
+    if not shutil.which('ibtool'):
+        raise RuntimeError('ibtool, from Xcode, is needed to read the storyboards')
+    return [path for path in storyboard_catalogs(root, platform)
+            if synced_with_storyboard(load(root / path), storyboard_text(storyboard(root, path))) != load(root / path)]
+
+
+def sync_storyboards(root: Path, platform: str) -> List[str]:
+    changed = []
+    for path in storyboard_catalogs(root, platform):
+        catalog = load(root / path)
+        synced = synced_with_storyboard(catalog, storyboard_text(storyboard(root, path)))
+        if synced != catalog:
+            (root / path).write_text(dumps(synced), encoding='utf-8')
+            changed.append(path)
+    return changed
 
 
 def string_units(localization: Dict) -> Iterator[Dict]:
@@ -435,6 +512,10 @@ def main(argv=None) -> int:
     export_parser = sub.add_parser('export', help="Write the English of a platform's catalogs for Smartling")
     export_parser.add_argument('--platform', required=True, choices=sorted(SEARCH_PATHS))
     export_parser.add_argument('--out-dir', required=True, type=Path)
+    export_parser.add_argument('--complete', action='store_true',
+                               help='Fail instead of leaving out a catalog out of date with its storyboard')
+    sync_parser = sub.add_parser('sync-storyboards', help="Update storyboard catalogs from the storyboards' text")
+    sync_parser.add_argument('--platform', required=True, choices=sorted(SEARCH_PATHS))
     import_parser = sub.add_parser('import', help="Merge Smartling's translated catalogs into the platform's catalogs")
     import_parser.add_argument('import_dir', type=Path,
                                help='A folder with <locale>/<exported file name> for each catalog and locale')
@@ -459,9 +540,12 @@ def main(argv=None) -> int:
         print(f'{len(unsynced)} strings in code are missing from the {args.platform} String Catalogs')
         return 1 if unsynced else 0
     if args.command == 'export':
-        files = export(root, args.platform, args.out_dir)
+        files = export(root, args.platform, args.out_dir, complete=args.complete)
         strings = sum(len(load(file)['strings']) for file in files)
         print(f'Exported {strings} strings from {len(files)} catalogs to {args.out_dir}')
+    elif args.command == 'sync-storyboards':
+        for path in sync_storyboards(root, args.platform):
+            print(f'Updated {path}')
     else:
         stats = import_dir(root, args.import_dir)
         print(f'Imported {stats["imported"]} translations into {len(stats["changed"])} catalogs; '

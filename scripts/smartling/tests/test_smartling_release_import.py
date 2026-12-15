@@ -16,8 +16,8 @@ IMPORT_BRANCH = 'smartling/release-ios-0.1.0'
 TEST_BRANCH = 'test/smartling-release-0.1.0'
 STRINGS_PATH = 'iOS/App/de.lproj/Localizable.strings'
 ENGLISH_STRINGS_PATH = 'iOS/App/en.lproj/Localizable.strings'
-EXPORTED_XLIFF = './iOS/scripts/assets/loc/en.xcloc/Localized Contents/en.xliff'
-ENGLISH_STRINGSDICT = './iOS/DuckDuckGo/UserInterfaceResources/en.lproj/Localizable.stringsdict'
+EXPORT_DIR = './iOS/scripts/assets/loc/catalogs'
+EXPORTED_CATALOGS = ['SharedPackages~Chat~Localizable.xcstrings', 'iOS~App~Localizable.xcstrings']
 TRANSLATIONS_TASK_URL = 'https://app.asana.com/0/0/1000/f'
 
 READY = {
@@ -71,8 +71,9 @@ esac
 EXPORT_STUB = """#!/bin/bash
 echo "export" >> "$STUB_DIR/loc_tool.log"
 [ ! -e "$STUB_DIR/export_fails" ] || exit 0
-mkdir -p "iOS/scripts/assets/loc/en.xcloc/Localized Contents"
-echo '<xliff/>' > "iOS/scripts/assets/loc/en.xcloc/Localized Contents/en.xliff"
+mkdir -p iOS/scripts/assets/loc/catalogs
+echo '{}' > "iOS/scripts/assets/loc/catalogs/iOS~App~Localizable.xcstrings"
+echo '{}' > "iOS/scripts/assets/loc/catalogs/SharedPackages~Chat~Localizable.xcstrings"
 echo '"regenerated" = "Regenerated";' >> iOS/App/en.lproj/Localizable.strings
 """
 
@@ -141,8 +142,6 @@ class ReleaseImportScriptTests(unittest.TestCase):
         (self.repo / 'iOS' / 'scripts').mkdir(parents=True)
         write_executable(self.repo / 'iOS' / 'scripts' / 'loc_export.sh', EXPORT_STUB)
         (self.repo / 'iOS' / '.gitignore').write_text('scripts/assets\n', encoding='utf-8')
-        (self.repo / ENGLISH_STRINGSDICT).parent.mkdir(parents=True)
-        (self.repo / ENGLISH_STRINGSDICT).write_text('<plist/>\n', encoding='utf-8')
         (self.repo / 'iOS' / 'App' / 'en.lproj').mkdir(parents=True)
         (self.repo / ENGLISH_STRINGS_PATH).write_text('"a" = "A";\n', encoding='utf-8')
         (self.repo / 'iOS' / 'App' / 'de.lproj').mkdir(parents=True)
@@ -254,9 +253,10 @@ class ReleaseImportScriptTests(unittest.TestCase):
         self.assertEqual([call.split(' ')[0] for call in calls[:3]], ['export', 'refresh-files', 'release-status'])
         self.assertEqual(
             calls[1],
-            f'refresh-files --file-uri-prefix {REFRESH_PREFIX} --files {EXPORTED_XLIFF} {ENGLISH_STRINGSDICT}'
+            f'refresh-files --file-uri-prefix {REFRESH_PREFIX} --files '
+            + ' '.join(f'{EXPORT_DIR}/{name}' for name in EXPORTED_CATALOGS)
         )
-        self.assertIn(f'--file-uris {REFRESH_PREFIX}/en.xliff {REFRESH_PREFIX}/Localizable.stringsdict', calls[2])
+        self.assertIn('--file-uris ' + ' '.join(f'{REFRESH_PREFIX}/{name}' for name in EXPORTED_CATALOGS), calls[2])
 
     def testWhenImportingMacOSThenEveryExportedCatalogIsRefreshedAndDownloaded(self):
         (self.repo / 'macOS' / 'scripts').mkdir(parents=True)
@@ -291,10 +291,10 @@ class ReleaseImportScriptTests(unittest.TestCase):
         self.assertIn('Could not refresh', outputs['reason'])
         self.assertFalse(any(call.startswith('release-status') for call in self.tool_calls()))
 
-    def testWhenTheExportProducesNoXliffThenItIsAnErrorAndNothingIsRefreshed(self):
-        stale_xliff = self.repo / EXPORTED_XLIFF
-        stale_xliff.parent.mkdir(parents=True)
-        stale_xliff.write_text('<xliff/>', encoding='utf-8')
+    def testWhenTheExportProducesNoCatalogThenItIsAnErrorAndNothingIsRefreshed(self):
+        stale = self.repo / EXPORT_DIR / EXPORTED_CATALOGS[0]
+        stale.parent.mkdir(parents=True)
+        stale.write_text('{}', encoding='utf-8')
         (self.stub_dir / 'export_fails').touch()
 
         outputs = self.run_import(expected_exit_code=1)

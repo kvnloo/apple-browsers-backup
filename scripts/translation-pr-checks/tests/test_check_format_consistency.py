@@ -87,6 +87,26 @@ class FormatConsistencyCheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn('es: Missing link to duck://help', result.stdout)
 
+    def testWhenStringsFilesMoveToACatalogThenOnlyTranslationsTheMoveChangedAreChecked(self):
+        moved = 'iOS/DuckDuckGo/Localizable.xcstrings'
+        self.commit_base({
+            ENGLISH: strings({'help.link': 'Go to %@'}),
+            POLISH: strings({'help.link': 'Idź do'}),
+            'iOS/DuckDuckGo/es.lproj/Localizable.strings': strings({'help.link': 'Ve a\\n%@'}),
+        })
+        self.git('rm', '-q', '-r', 'iOS/DuckDuckGo')
+        self.write(moved, catalog('Go to %@', {'pl': 'Idź do', 'es': 'Ve a\n%@'}))
+        self.git('add', moved)
+        self.assertEqual(self.check('iOS').returncode, 0)
+
+        self.write(moved, catalog('Go to %@', {'pl': 'Idź do', 'es': 'Ve a'}))
+        self.git('add', moved)
+        result = self.check('iOS')
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('es: Missing argument 1', result.stdout)
+        self.assertNotIn('pl:', result.stdout)
+
     def testTheAuditFindsBrokenTranslationsAlreadyOnTheBaseBranch(self):
         self.commit_base({ENGLISH: strings({'go.to': 'Go to %@'}), POLISH: strings({'go.to': 'Idź do'})})
 

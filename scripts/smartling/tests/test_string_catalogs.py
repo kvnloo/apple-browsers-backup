@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -562,6 +563,66 @@ class CheckExtractionTests(RepoTestCase):
         derived_data = self.build(source, [('Address', 1), ('Sample', 2), ('Sample', 4), ('After', 7)])
 
         self.assertEqual(self.unsynced(derived_data), ['After'])
+
+
+@unittest.skipUnless(shutil.which('ibtool'), 'needs Xcode')
+class StoryboardTests(RepoTestCase):
+
+    STORYBOARD = 'iOS/DuckDuckGo/Tutorials/HomeRow/Base.lproj/HomeRow.storyboard'
+    PATH = 'iOS/DuckDuckGo/Tutorials/HomeRow/HomeRow.xcstrings'
+
+    def setUp(self):
+        super().setUp()
+        for path in (self.STORYBOARD, self.PATH):
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / path, self.root / path)
+        subprocess.run(['git', 'add', '.'], cwd=self.root, check=True)
+        self.text = string_catalogs.storyboard_text(self.root / self.STORYBOARD)
+        self.key = sorted(self.text)[0]
+
+    def edit_storyboard(self, old, new):
+        file = self.root / self.STORYBOARD
+        file.write_text(file.read_text(encoding='utf-8').replace(old, new, 1), encoding='utf-8')
+
+    def test_exports_a_catalog_that_matches_its_storyboard(self):
+        self.assertIn('iOS~DuckDuckGo~Tutorials~HomeRow~HomeRow.xcstrings', self.export('iOS'))
+
+    def test_leaves_out_only_the_catalog_out_of_date_with_its_storyboard(self):
+        self.write('iOS/A/Localizable.xcstrings', catalog({'ok': {'localizations': {'en': unit('OK')}}}))
+        self.edit_storyboard(f'"{self.text[self.key]}"', '"Changed text"')
+
+        with contextlib.redirect_stderr(io.StringIO()) as warnings:
+            exported = self.export('iOS')
+
+        self.assertEqual(list(exported), ['iOS~A~Localizable.xcstrings'])
+        self.assertIn(self.PATH, warnings.getvalue())
+        self.assertIn('sync-storyboards', warnings.getvalue())
+
+    def test_a_complete_export_fails_on_a_catalog_out_of_date_with_its_storyboard(self):
+        self.edit_storyboard(f'"{self.text[self.key]}"', '"Changed text"')
+
+        with self.assertRaises(SystemExit) as error:
+            string_catalogs.export(self.root, 'iOS', self.root / 'export', complete=True)
+
+        self.assertIn(self.PATH, str(error.exception))
+        self.assertIn('sync-storyboards', str(error.exception))
+
+    def test_sync_takes_the_storyboard_english_and_marks_only_its_translations_for_review(self):
+        before = self.read(self.PATH)['strings']
+        unchanged = sorted(self.text)[1]
+        self.edit_storyboard(f'"{self.text[self.key]}"', '"Changed text"')
+
+        self.assertEqual(string_catalogs.sync_storyboards(self.root, 'iOS'), [self.PATH])
+
+        strings = self.read(self.PATH)['strings']
+        self.assertEqual(strings[self.key]['localizations']['en'], unit('Changed text'))
+        self.assertEqual(strings[unchanged], before[unchanged])
+        translations = {k: v for k, v in strings[self.key]['localizations'].items() if k != 'en'}
+        self.assertTrue(translations)
+        self.assertEqual({unit['state'] for v in translations.values() for unit in string_catalogs.string_units(v)},
+                         {'needs_review'})
+        self.assertTrue(self.export('iOS'))
+
 
 if __name__ == '__main__':
     unittest.main()
