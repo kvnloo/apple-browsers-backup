@@ -51,7 +51,7 @@ MARKER = "**"
 
 # (display_key, file, locale, issues) where issues is a list of descriptions
 Finding = Tuple[str, str, str, List[str]]
-# (english, translation, subpath of the value in its localization[, first_position]) -> issues
+# (english, translation, subpath of the value in its localization[, first_position, english_variants]) -> issues
 Rule = Callable[..., List[str]]
 
 
@@ -98,6 +98,33 @@ def flatten_localization(entry: Dict, prefix: str = "") -> Dict[str, str]:
 
 
 _WS_ESCAPES = (("\\n", "\n"), ("\\t", "\t"), ("\\r", "\r"))
+
+
+PLURAL_CATEGORIES = {"zero", "one", "two", "few", "many", "other"}
+
+
+def plural_group(sub_path: str) -> Optional[str]:
+    """The subpath without its plural category, which every variant of the same plural shares, or None."""
+    parts = sub_path.split(".") if sub_path else []
+    for index in range(1, len(parts)):
+        if parts[index - 1] == "plural" and parts[index] in PLURAL_CATEGORIES:
+            return ".".join(parts[:index] + parts[index + 1:])
+    return None
+
+
+def english_counterparts(sub_path: str, source_leaves: Dict[str, str]) -> Tuple[Optional[str], List[str]]:
+    """The English to compare a translation with, as the release check does: a plural variant's specifiers with every
+    English variant of its plural, since English has no "few" and its "one" may say "1", and its other rules with the
+    same or the "other" variant. Anything else with the English at the same subpath."""
+    group = plural_group(sub_path)
+    variants = {path: value for path, value in source_leaves.items() if group and plural_group(path) == group}
+    if not variants:
+        same = source_leaves.get(sub_path)
+        return same, [same] if same is not None else []
+    same = source_leaves.get(sub_path)
+    if same is None:
+        same = next((value for path, value in variants.items() if path.split(".")[-1] == "other"), None)
+    return same, list(variants.values())
 
 
 def argument_position(localization: Dict, sub_path: str) -> Optional[int]:
@@ -166,7 +193,8 @@ def marker_issues(source_value: str, loc_value: str) -> List[str]:
     return issues
 
 
-def marker_rule(source_value: str, loc_value: str, _sub_path: str, _first_position: int = 1) -> List[str]:
+def marker_rule(source_value: str, loc_value: str, _sub_path: str, _first_position: int = 1,
+                _english_variants: List[str] = None) -> List[str]:
     return marker_issues(source_value, loc_value)
 
 
@@ -268,16 +296,12 @@ def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule:
                     continue
                 if loc_value in (carried_over or {}).get(locale, {}).get(key, set()):
                     continue
-                # Only compare leaves the source has at the same subpath. No
-                # top-level fallback: a locale plural category the source lacks
-                # (e.g. Russian "many" vs English "one/other") would otherwise be
-                # compared against the source's top-level unit and falsely flagged.
-                source_value = source_leaves.get(sub_path)
+                source_value, english_variants = english_counterparts(sub_path, source_leaves)
                 if source_value is None:
                     continue
                 position = (argument_position(loc_entry, sub_path)
                             or argument_position(localizations.get(source_lang, {}), sub_path) or 1)
-                issues = rule(source_value, loc_value, sub_path, position)
+                issues = rule(source_value, loc_value, sub_path, position, english_variants)
                 if issues:
                     display_key = f"{key} [{sub_path}]" if sub_path else key
                     findings.append((display_key, path, locale, issues))

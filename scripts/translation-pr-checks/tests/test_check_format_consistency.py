@@ -34,6 +34,16 @@ def new_count_catalog(german_variant):
     return json.dumps({'sourceLanguage': 'en', 'strings': {'browsing.menu.item.with.new.count': {'localizations': {
         'en': localization('', '%d new'), 'de': localization('', german_variant)}}}})
 
+
+def trackers_catalog(locale, variants):
+    def localization(forms):
+        return {'stringUnit': {'state': 'translated', 'value': '%1$#@count@'}, 'substitutions': {'count': {
+            'argNum': 1, 'formatSpecifier': 'd', 'variations': {'plural': {
+                form: {'stringUnit': {'state': 'translated', 'value': value}} for form, value in forms.items()}}}}}
+    english = {'one': '*%2$@, %3$@* and *1 other* tracked you.', 'other': '*%2$@, %3$@* and *%d others* tracked you.'}
+    return json.dumps({'sourceLanguage': 'en', 'strings': {'trackers': {'localizations': {
+        'en': localization(english), locale: localization(variants)}}}})
+
 class FormatConsistencyCheckTests(unittest.TestCase):
 
     def setUp(self):
@@ -112,6 +122,27 @@ class FormatConsistencyCheckTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn('de: Extra integer argument 1', result.stdout)
+
+    def testWhenAOneVariantKeepsTheCountEnglishWritesAsOneThenTheCheckPasses(self):
+        slovak = {'one': '*%2$@, %3$@* a *%1$d ďalší* vás sledoval', 'few': '*%2$@, %3$@* a *%1$d ďalšie* vás sledovali',
+                  'other': '*%2$@, %3$@* a *%1$d ďalších* vás sledovalo'}
+        self.commit_base({CATALOG: trackers_catalog('sk', slovak)})
+        self.write(CATALOG, trackers_catalog('sk', {**slovak, 'one': slovak['one'] + '.'}))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAVariantEnglishDoesNotHaveChangesItsCountTypeThenTheCheckFails(self):
+        polish = {'one': '*%2$@, %3$@* i *1 inny* Cię śledził', 'few': '*%2$@, %3$@* i *%1$d inne* Cię śledziły',
+                  'many': '*%2$@, %3$@* i *%1$d innych* Cię śledziło', 'other': '*%2$@, %3$@* i *%1$d innego* Cię śledziło'}
+        self.commit_base({CATALOG: trackers_catalog('pl', polish)})
+        self.write(CATALOG, trackers_catalog('pl', {**polish, 'few': '*%2$@, %3$@* i *%1$@ inne* Cię śledziły'}))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('pl: Argument 1 is', result.stdout)
 
     def testWhenStringsFilesMoveToACatalogThenOnlyTranslationsTheMoveChangedAreChecked(self):
         moved = 'iOS/DuckDuckGo/Localizable.xcstrings'

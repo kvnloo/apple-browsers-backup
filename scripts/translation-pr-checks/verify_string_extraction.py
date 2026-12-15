@@ -307,22 +307,124 @@ def matches_english(english: Dict, code_value: str) -> bool:
     return False
 
 
+PBX_OBJECT = re.compile(r'^\t\t([0-9A-F]{24}) /\*[^\n]*?\*/ = \{', re.MULTILINE)
+PBX_ID = re.compile(r'[0-9A-F]{24}')
+
+
+def pbx_objects(content: str) -> Dict[str, str]:
+    """The body of each object in a project.pbxproj, by its id."""
+    objects = {}
+    for match in PBX_OBJECT.finditer(content):
+        depth, index, quoted = 1, match.end(), False
+        while index < len(content) and depth:
+            char = content[index]
+            if char == '\\' and quoted:
+                index += 1
+            elif char == '"':
+                quoted = not quoted
+            elif not quoted and char in '{}':
+                depth += 1 if char == '{' else -1
+            index += 1
+        objects[match.group(1)] = content[match.end():index - 1]
+    return objects
+
+
+def pbx_list(body: str, field: str) -> List[str]:
+    match = re.search(rf'\b{field} = \((.*?)\);', body, re.DOTALL)
+    if not match:
+        return []
+    items = [re.sub(r'/\*.*?\*/', '', item).strip() for item in match.group(1).split(',')]
+    return [item[1:-1].replace('\\"', '"') if item.startswith('"') else item for item in items if item]
+
+
+def pbx_value(body: str, field: str) -> Optional[str]:
+    match = re.search(rf'\b{field} = ("(?:[^"\\]|\\.)*"|[^;]+);', body)
+    if not match:
+        return None
+    value = match.group(1).strip()
+    return value[1:-1] if value.startswith('"') else value
+
+
+_project_folders: Dict[str, List[Tuple[str, Set[str], List[Tuple[str, Set[str]]]]]] = {}
+
+
+def project_folders(platform_dir: str) -> List[Tuple[str, Set[str], List[Tuple[str, Set[str]]]]]:
+    """The synchronized folders of a platform's Xcode project: each folder's path, the targets it belongs to, and
+    its exception sets as (target, paths). For a target the folder belongs to, an exception leaves a file out of it;
+    for any other target, it adds the file to that target."""
+    if platform_dir not in _project_folders:
+        folders = []
+        for project in sorted(os.listdir(platform_dir)) if os.path.isdir(platform_dir) else []:
+            pbxproj = os.path.join(platform_dir, project, 'project.pbxproj')
+            if not project.endswith('.xcodeproj') or not os.path.exists(pbxproj):
+                continue
+            with open(pbxproj, 'r', encoding='utf-8') as f:
+                objects = pbx_objects(f.read())
+            owners: Dict[str, Set[str]] = {}
+            for object_id, body in objects.items():
+                if pbx_value(body, 'isa') == 'PBXNativeTarget':
+                    for group in pbx_list(body, 'fileSystemSynchronizedGroups'):
+                        owners.setdefault(PBX_ID.search(group).group(0) if PBX_ID.search(group) else group,
+                                          set()).add(object_id)
+            for object_id, body in objects.items():
+                if pbx_value(body, 'isa') != 'PBXFileSystemSynchronizedRootGroup' or not pbx_value(body, 'path'):
+                    continue
+                exceptions = []
+                for exception in PBX_ID.findall(' '.join(pbx_list(body, 'exceptions'))):
+                    exception_body = objects.get(exception, '')
+                    target = pbx_value(exception_body, 'target')
+                    if target:
+                        exceptions.append((PBX_ID.search(target).group(0),
+                                           set(pbx_list(exception_body, 'membershipExceptions'))))
+                folders.append((os.path.normpath(os.path.join(platform_dir, pbx_value(body, 'path'))),
+                                owners.get(object_id, set()), exceptions))
+        _project_folders[platform_dir] = folders
+    return _project_folders[platform_dir]
+
+
+def file_targets(file_path: str) -> Optional[Set[str]]:
+    """The targets that build a file: its Swift package target, or the Xcode project targets of its synchronized
+    folder, with the folder's exceptions applied. None when the file is in neither."""
+    path = os.path.normpath(file_path)
+    parts = path.split(os.sep)
+    for index in range(len(parts) - 2, 0, -1):
+        if parts[index] == 'Sources' and os.path.exists(os.path.join(*parts[:index], 'Package.swift')):
+            return {'package:' + os.path.join(*parts[:index + 2])}
+    for folder, owners, exceptions in project_folders(parts[0]):
+        if not path.startswith(folder + os.sep):
+            continue
+        relative = path[len(folder) + 1:]
+        targets = set(owners)
+        for target, paths in exceptions:
+            if any(relative == excepted or relative.startswith(excepted + '/') for excepted in paths):
+                if target in owners:
+                    targets.discard(target)
+                else:
+                    targets.add(target)
+        return targets
+    return None
+
+
 def has_outdated_english(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> bool:
-    """Whether a String Catalog that this code feeds keeps other English than the code gives. A shared source feeds
-    the catalog of every target that compiles it, so each must match: every catalog that gains the key in this
-    change, or had the code's English for it on the base branch. A catalog that had other English for the key belongs
-    to other code. When no catalog is fed by this code, one with the code's English is enough."""
+    """Whether a String Catalog of a target that builds this code keeps other English than the code gives. A shared
+    source is built by several targets, so each of their catalogs that has the key must match. When the targets
+    can't be read, every catalog that gains the key in this change, or had the code's English for it on the base
+    branch, must match. When neither finds a catalog, one with the code's English is enough."""
     current_content, base_content = get_file_contents(swift_file)
     literal = extract_string_value_for_key(current_content, key)
     localizations = catalog_english_localizations(key, string_files)
     if literal is None or not localizations:
         return False
     code_value = swift_literal_value(literal)
-    base_literal = extract_string_value_for_key(base_content, key)
-    base_value = swift_literal_value(base_literal) if base_literal is not None else None
-    fed = [english for path, english in localizations.items()
-           if (previous := base_english(path, key)) is None
-           or (base_value is not None and matches_english(previous, base_value))]
+    targets = file_targets(swift_file)
+    if targets:
+        fed = [english for path, english in localizations.items() if (file_targets(path) or set()) & targets]
+    else:
+        base_literal = extract_string_value_for_key(base_content, key)
+        base_value = swift_literal_value(base_literal) if base_literal is not None else None
+        fed = [english for path, english in localizations.items()
+               if (previous := base_english(path, key)) is None
+               or (base_value is not None and matches_english(previous, base_value))]
     if fed:
         return not all(matches_english(english, code_value) for english in fed)
     return not any(matches_english(english, code_value) for english in localizations.values())

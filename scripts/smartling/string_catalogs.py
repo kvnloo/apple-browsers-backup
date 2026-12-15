@@ -12,6 +12,8 @@ import: merges each locale's translated entries from the catalogs Smartling retu
         translation has and the English still uses, and files that don't name a catalog in the repo.
 sync-storyboards: brings each storyboard's catalog in line with the storyboard's text.
         The export leaves out, with a warning, a catalog that is out of date with its storyboard.
+check-storyboards: fails when a storyboard's catalog is out of date with the storyboard, so a pull request
+        catches it before the release export does.
 check-extraction: fails when a build extracted a string from code that its target's catalog doesn't have, has
         marked stale, or has with other English, so a string is never left out of an export, or sent with old
         English, because its catalog wasn't synced.
@@ -559,6 +561,9 @@ def main(argv=None) -> int:
                                help='Fail instead of leaving out a catalog out of date with its storyboard')
     sync_parser = sub.add_parser('sync-storyboards', help="Update storyboard catalogs from the storyboards' text")
     sync_parser.add_argument('--platform', required=True, choices=sorted(SEARCH_PATHS))
+    storyboards_parser = sub.add_parser('check-storyboards',
+                                        help="Fail when a storyboard's catalog is out of date with the storyboard")
+    storyboards_parser.add_argument('--platform', required=True, choices=sorted(SEARCH_PATHS))
     import_parser = sub.add_parser('import', help="Merge Smartling's translated catalogs into the platform's catalogs")
     import_parser.add_argument('import_dir', type=Path,
                                help='A folder with <locale>/<exported file name> for each catalog and locale')
@@ -582,6 +587,12 @@ def main(argv=None) -> int:
                   f"Build the target in Xcode to sync the catalog, then commit it.")
         print(f'{len(unsynced)} strings in code are missing from the {args.platform} String Catalogs')
         return 1 if unsynced else 0
+    if args.command == 'check-storyboards':
+        outdated = outdated_storyboard_catalogs(root, args.platform)
+        for path in outdated:
+            print(f'::error file={path}::{path} is out of date with its storyboard. Run: '
+                  f'python3 scripts/smartling/string_catalogs.py sync-storyboards --platform {args.platform}')
+        return 1 if outdated else 0
     if args.command == 'export':
         files = export(root, args.platform, args.out_dir, complete=args.complete)
         strings = sum(len(load(file)['strings']) for file in files)

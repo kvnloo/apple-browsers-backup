@@ -667,6 +667,21 @@ class StoryboardTests(RepoTestCase):
         self.assertIn(self.PATH, str(error.exception))
         self.assertIn('sync-storyboards', str(error.exception))
 
+    def test_the_storyboard_check_passes_when_every_catalog_matches_its_storyboard(self):
+        with mock.patch.object(string_catalogs, 'repo_root', return_value=self.root), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(string_catalogs.main(['check-storyboards', '--platform', 'iOS']), 0)
+
+    def test_the_storyboard_check_fails_on_a_catalog_out_of_date_with_its_storyboard(self):
+        self.edit_storyboard(f'"{self.text[self.key]}"', '"Changed text"')
+
+        with mock.patch.object(string_catalogs, 'repo_root', return_value=self.root), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(string_catalogs.main(['check-storyboards', '--platform', 'iOS']), 1)
+
+        self.assertIn(self.PATH, output.getvalue())
+        self.assertIn('sync-storyboards', output.getvalue())
+
     def test_sync_takes_the_storyboard_english_and_marks_only_its_translations_for_review(self):
         before = self.read(self.PATH)['strings']
         unchanged = sorted(self.text)[1]

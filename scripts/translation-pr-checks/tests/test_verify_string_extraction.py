@@ -14,6 +14,36 @@ CATALOG = 'iOS/DuckDuckGo/Localizable.xcstrings'
 WIDGET_CATALOG = 'iOS/Widgets/Localizable.xcstrings'
 SYNC_CATALOG = 'iOS/LocalPackages/SyncUI-iOS/Sources/SyncUI-iOS/Resources/Localizable.xcstrings'
 
+WIDGET_SOURCE = 'iOS/Widgets/Support/UserTextShared.swift'
+TUNNEL_SOURCE = 'iOS/PacketTunnelProvider/UserText.swift'
+TUNNEL_CATALOG = 'iOS/PacketTunnelProvider/Localizable.xcstrings'
+SYNC_SOURCE = 'iOS/LocalPackages/SyncUI-iOS/Sources/SyncUI-iOS/UserText.swift'
+PROJECT = 'iOS/DuckDuckGo-iOS.xcodeproj/project.pbxproj'
+APP, WIDGETS, TUNNEL = 'A' * 24, 'B' * 24, 'C' * 24
+
+
+def project():
+    def folder(object_id, path, exceptions=()):
+        listed = ''.join(f'{exception} /* Exceptions */, ' for exception in exceptions)
+        return (f'\t\t{object_id} /* {path} */ = {{isa = PBXFileSystemSynchronizedRootGroup; '
+                f'exceptions = ({listed}); path = {path}; sourceTree = "<group>"; }};\n')
+
+    def target(object_id, name, group):
+        return (f'\t\t{object_id} /* {name} */ = {{\n\t\t\tisa = PBXNativeTarget;\n'
+                f'\t\t\tfileSystemSynchronizedGroups = (\n\t\t\t\t{group} /* {name} */,\n\t\t\t);\n'
+                f'\t\t\tname = {name};\n\t\t}};\n')
+    return ('// !$*UTF8*$!\n{\n\tobjects = {\n'
+            + '\t\t' + 'E' * 24 + ' /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {\n'
+            + '\t\t\tisa = PBXFileSystemSynchronizedBuildFileExceptionSet;\n'
+            + '\t\t\tmembershipExceptions = (\n\t\t\t\tSupport/UserTextShared.swift,\n\t\t\t);\n'
+            + f'\t\t\ttarget = {APP} /* DuckDuckGo */;\n\t\t}};\n'
+            + folder('1' * 24, 'DuckDuckGo') + folder('2' * 24, 'Widgets', ['E' * 24])
+            + folder('3' * 24, 'PacketTunnelProvider')
+            + target(APP, 'DuckDuckGo', '1' * 24) + target(WIDGETS, 'Widgets', '2' * 24)
+            + target(TUNNEL, 'PacketTunnelProvider', '3' * 24)
+            + '\t};\n}\n')
+
+
 
 def swift(*calls):
     return ''.join(f'let s{index} = {call}\n' for index, call in enumerate(calls))
@@ -180,6 +210,41 @@ class VerifyStringExtractionTests(unittest.TestCase):
                           SYNC_CATALOG: catalog({'limit': 'Manage passwords…'})})
         self.write(SOURCE, swift(localized('limit', 'Manage Passwords')))
         self.write(CATALOG, catalog({'limit': 'Manage Passwords'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenASharedProjectSourceChangesEnglishThatOnlyOneTargetsCatalogTakesThenTheCheckFails(self):
+        self.commit_base({PROJECT: project(), WIDGET_SOURCE: swift(localized('vpn', 'Old')),
+                          CATALOG: catalog({'vpn': 'Old'}), WIDGET_CATALOG: catalog({'vpn': 'Old'})})
+        self.write(WIDGET_SOURCE, swift(localized('vpn', 'New')))
+        self.write(WIDGET_CATALOG, catalog({'vpn': 'New'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('Key: vpn', result.stdout)
+
+    def testWhenAPackageDeclaresTheSameKeyAndEnglishThenOnlyTheAppsCatalogMustChange(self):
+        self.commit_base({PROJECT: project(), 'iOS/LocalPackages/SyncUI-iOS/Package.swift': '',
+                          SOURCE: swift(localized('sync.disabled', 'Sync is off')),
+                          SYNC_SOURCE: swift(localized('sync.disabled', 'Sync is off')),
+                          CATALOG: catalog({'sync.disabled': 'Sync is off'}),
+                          SYNC_CATALOG: catalog({'sync.disabled': 'Sync is off'})})
+        self.write(SOURCE, swift(localized('sync.disabled', 'Sync is paused')))
+        self.write(CATALOG, catalog({'sync.disabled': 'Sync is paused'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAnotherTargetDeclaresTheSameKeyAndEnglishThenOnlyThisTargetsCatalogMustChange(self):
+        self.commit_base({PROJECT: project(), SOURCE: swift(localized('vpn.title', 'VPN')),
+                          TUNNEL_SOURCE: swift(localized('vpn.title', 'VPN')),
+                          CATALOG: catalog({'vpn.title': 'VPN'}), TUNNEL_CATALOG: catalog({'vpn.title': 'VPN'})})
+        self.write(SOURCE, swift(localized('vpn.title', 'DuckDuckGo VPN')))
+        self.write(CATALOG, catalog({'vpn.title': 'DuckDuckGo VPN'}))
 
         result = self.check()
 
