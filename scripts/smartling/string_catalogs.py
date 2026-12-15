@@ -433,9 +433,12 @@ def extracted_strings(derived_data: Path) -> Iterator[Dict]:
 
 
 def compiled_catalogs(derived_data: Path) -> Dict[Path, set]:
-    """The catalogs each target's build folder compiles, read from the build's manifests."""
+    """The catalogs each target's build folder compiles, read from the build's manifests. An archive writes them
+    under ArchiveIntermediates/<scheme>/IntermediateBuildFilesPath/XCBuildData instead of XCBuildData."""
     catalogs: Dict[Path, set] = {}
-    for manifest in (derived_data / 'Build' / 'Intermediates.noindex' / 'XCBuildData').glob('*.xcbuilddata/manifest.json'):
+    for manifest in sorted((derived_data / 'Build' / 'Intermediates.noindex').rglob('manifest.json')):
+        if manifest.parent.suffix != '.xcbuilddata' or manifest.parent.parent.name != 'XCBuildData':
+            continue
         for command in load(manifest).get('commands', {}).values():
             args = command.get('args') or []
             if len(args) > 3 and args[0].endswith('xcstringstool') and args[1] == 'compile' \

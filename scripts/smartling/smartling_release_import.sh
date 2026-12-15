@@ -208,9 +208,9 @@ mkdir -p "$DOWNLOAD_DIR"
 rm -rf "$DOWNLOAD_DIR"
 
 echo "Cleaning non-localization files from working tree..."
-git restore --staged --worktree -- . ':(exclude)**/*.strings' ':(exclude)**/*.stringsdict' ':(exclude)**/*.xcstrings'
+git restore --staged --worktree -- . ':(exclude)**/*.xcstrings'
 
-if [ -z "$(git status --porcelain -- ':(glob)**/*.strings' ':(glob)**/*.stringsdict' ':(glob)**/*.xcstrings')" ]; then
+if [ -z "$(git status --porcelain -- ':(glob)**/*.xcstrings')" ]; then
 	if [ -n "$OPEN_PR_URL" ]; then
 		PR_URL="$OPEN_PR_URL"
 		if [ "$DRY_RUN" = "true" ]; then
@@ -231,7 +231,7 @@ fi
 git config user.name "Dax the Duck"
 git config user.email "dax@duckduckgo.com"
 git checkout -B "$IMPORT_BRANCH"
-git add -A -- ':(glob)**/*.strings' ':(glob)**/*.stringsdict' ':(glob)**/*.xcstrings'
+git add -A -- ':(glob)**/*.xcstrings'
 git commit -m "Import $PLATFORM $VERSION translations from Smartling"
 git push --force origin "HEAD:refs/heads/$IMPORT_BRANCH"
 

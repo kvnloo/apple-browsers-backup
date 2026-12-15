@@ -467,6 +467,14 @@ class CheckExtractionTests(RepoTestCase):
             self.assertEqual(string_catalogs.main(['check-extraction', '--platform', 'macOS',
                                                    '--derived-data', str(derived_data)]), 1)
 
+    def test_reports_a_string_in_code_that_its_catalog_does_not_have_in_an_archive_build(self):
+        self.intermediates = self.intermediates / 'ArchiveIntermediates/App/IntermediateBuildFilesPath'
+        self.write(self.PATH, catalog({'Address': {'localizations': {'en': unit('Address')}}}))
+        self.compile(self.APP, self.PATH)
+        derived_data = self.build('Text("Address")\nText("Mailing address")\n', [('Address', 1), ('Mailing address', 2)])
+
+        self.assertEqual(self.unsynced(derived_data), ['Mailing address'])
+
     def test_reports_a_string_that_only_another_targets_catalog_has(self):
         other = 'macOS/LocalPackages/Other/Sources/Other/Resources/Localizable.xcstrings'
         self.write(self.PATH, catalog({'Cancel': {'localizations': {'en': unit('Cancel')}}}))

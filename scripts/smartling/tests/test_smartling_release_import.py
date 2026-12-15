@@ -14,8 +14,8 @@ RELEASE_BRANCH = 'release/ios/0.1.0'
 REFRESH_PREFIX = 'release/ios/0.1.0/current'
 IMPORT_BRANCH = 'smartling/release-ios-0.1.0'
 TEST_BRANCH = 'test/smartling-release-0.1.0'
-STRINGS_PATH = 'iOS/App/de.lproj/Localizable.strings'
-ENGLISH_STRINGS_PATH = 'iOS/App/en.lproj/Localizable.strings'
+CATALOG_PATH = 'iOS/App/Localizable.xcstrings'
+OTHER_CATALOG_PATH = 'iOS/Chat/Localizable.xcstrings'
 EXPORT_DIR = './iOS/scripts/assets/loc/catalogs'
 EXPORTED_CATALOGS = ['SharedPackages~Chat~Localizable.xcstrings', 'iOS~App~Localizable.xcstrings']
 TRANSLATIONS_TASK_URL = 'https://app.asana.com/0/0/1000/f'
@@ -74,7 +74,7 @@ echo "export" >> "$STUB_DIR/loc_tool.log"
 mkdir -p iOS/scripts/assets/loc/catalogs
 echo '{}' > "iOS/scripts/assets/loc/catalogs/iOS~App~Localizable.xcstrings"
 echo '{}' > "iOS/scripts/assets/loc/catalogs/SharedPackages~Chat~Localizable.xcstrings"
-echo '"regenerated" = "Regenerated";' >> iOS/App/en.lproj/Localizable.strings
+echo '"regenerated" = "Regenerated";' >> iOS/Chat/Localizable.xcstrings
 """
 
 XCBEAUTIFY_STUB = """#!/bin/bash
@@ -89,7 +89,7 @@ echo '{}' > "macOS/scripts/assets/loc/catalogs/SharedPackages~Chat~Localizable.x
 """
 
 IMPORT_STUB = """#!/bin/bash
-cp "$STUB_DIR/imported.strings" iOS/App/de.lproj/Localizable.strings
+cp "$STUB_DIR/imported.xcstrings" iOS/App/Localizable.xcstrings
 """
 
 
@@ -142,12 +142,10 @@ class ReleaseImportScriptTests(unittest.TestCase):
         (self.repo / 'iOS' / 'scripts').mkdir(parents=True)
         write_executable(self.repo / 'iOS' / 'scripts' / 'loc_export.sh', EXPORT_STUB)
         (self.repo / 'iOS' / '.gitignore').write_text('scripts/assets\n', encoding='utf-8')
-        (self.repo / 'iOS' / 'App' / 'en.lproj').mkdir(parents=True)
-        (self.repo / ENGLISH_STRINGS_PATH).write_text('"a" = "A";\n', encoding='utf-8')
-        (self.repo / 'iOS' / 'App' / 'de.lproj').mkdir(parents=True)
-        (self.repo / STRINGS_PATH).write_text('"a" = "A";\n"b" = "B";\n', encoding='utf-8')
-        (self.repo / 'iOS' / 'App' / 'de.lproj' / 'Localizable.stringsdict').write_text('<plist/>\n', encoding='utf-8')
-        (self.repo / 'iOS' / 'App' / 'Localizable.xcstrings').write_text('{}\n', encoding='utf-8')
+        (self.repo / 'iOS' / 'Chat').mkdir(parents=True)
+        (self.repo / OTHER_CATALOG_PATH).write_text('"a" = "A";\n', encoding='utf-8')
+        (self.repo / 'iOS' / 'App').mkdir(parents=True)
+        (self.repo / CATALOG_PATH).write_text('"a" = "A";\n"b" = "B";\n', encoding='utf-8')
         git(self.repo, 'add', '-A')
         git(self.repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'Release')
         git(self.repo, 'remote', 'add', 'origin', str(self.origin))
@@ -160,7 +158,7 @@ class ReleaseImportScriptTests(unittest.TestCase):
         (self.stub_dir / 'release_status.json').write_text(json.dumps(release_status or READY), encoding='utf-8')
         (self.stub_dir / 'refresh_exit_code').write_text('0' if refresh_passes else '1', encoding='utf-8')
         (self.stub_dir / 'loc_tool.log').write_text('', encoding='utf-8')
-        (self.stub_dir / 'imported.strings').write_text(imported, encoding='utf-8')
+        (self.stub_dir / 'imported.xcstrings').write_text(imported, encoding='utf-8')
         output_file = self.stub_dir / 'github_output'
         output_file.write_text('', encoding='utf-8')
         git(self.repo, 'checkout', '-q', RELEASE_BRANCH)
@@ -219,7 +217,7 @@ class ReleaseImportScriptTests(unittest.TestCase):
         self.assertEqual(outputs['job_url'], READY['job_url'])
         self.assertIn(f"[Release iOS 0.1.0]({READY['job_url']})", self.body(0))
         self.assertNotIn('Integrity check', self.body(0))
-        self.assertEqual(git(self.repo, 'show', '--name-only', '--format=', IMPORT_BRANCH), STRINGS_PATH)
+        self.assertEqual(git(self.repo, 'show', '--name-only', '--format=', IMPORT_BRANCH), CATALOG_PATH)
 
     def testWhenReimportFollowsAMergedPullRequestThenANewOneIsOpened(self):
         outputs = self.run_import('--reimport', existing_pr='MERGED https://github.com/duckduckgo/apple-browsers/pull/1')
@@ -241,7 +239,7 @@ class ReleaseImportScriptTests(unittest.TestCase):
         self.assertIn(f"pr edit {first['pr_url']} --body-file", '\n'.join(self.gh_calls()))
         self.assertEqual(sum(call.startswith('pr create') for call in self.gh_calls()), 1)
         self.assertEqual(
-            git(self.repo, '--git-dir', str(self.origin), 'show', f'{IMPORT_BRANCH}:{STRINGS_PATH}'),
+            git(self.repo, '--git-dir', str(self.origin), 'show', f'{IMPORT_BRANCH}:{CATALOG_PATH}'),
             '"a" = "A";'
         )
 
@@ -281,8 +279,8 @@ class ReleaseImportScriptTests(unittest.TestCase):
         outputs = self.run_import()
 
         self.assertEqual(outputs['outcome'], 'pr_opened')
-        self.assertEqual(git(self.repo, 'show', '--name-only', '--format=', IMPORT_BRANCH), STRINGS_PATH)
-        self.assertEqual((self.repo / ENGLISH_STRINGS_PATH).read_text(encoding='utf-8'), '"a" = "A";\n')
+        self.assertEqual(git(self.repo, 'show', '--name-only', '--format=', IMPORT_BRANCH), CATALOG_PATH)
+        self.assertEqual((self.repo / OTHER_CATALOG_PATH).read_text(encoding='utf-8'), '"a" = "A";\n')
 
     def testWhenTheRefreshFailsThenItIsAStatusErrorAndNothingIsImported(self):
         outputs = self.run_import(refresh_passes=False, expected_exit_code=1)
@@ -304,13 +302,13 @@ class ReleaseImportScriptTests(unittest.TestCase):
         self.assertEqual(self.tool_calls(), ['export'])
 
     def testWhenTheWorkingTreeHasChangesThenNothingIsExported(self):
-        (self.repo / STRINGS_PATH).write_text('"local" = "Local";\n', encoding='utf-8')
+        (self.repo / CATALOG_PATH).write_text('"local" = "Local";\n', encoding='utf-8')
 
         outputs = self.run_import(expected_exit_code=1)
 
         self.assertEqual(outputs['outcome'], 'error')
         self.assertEqual(self.tool_calls(), [])
-        self.assertEqual((self.repo / STRINGS_PATH).read_text(encoding='utf-8'), '"local" = "Local";\n')
+        self.assertEqual((self.repo / CATALOG_PATH).read_text(encoding='utf-8'), '"local" = "Local";\n')
 
     def testWhenNotReadyThenTheJobsAwaitingAuthorizationAndInProgressAreReported(self):
         outputs = self.run_import(release_status={
