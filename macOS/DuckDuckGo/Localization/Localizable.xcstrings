@@ -2851,6 +2851,18 @@
         }
       }
     },
+    "aichat.attach-tabs.page-unreadable" : {
+      "comment" : "Error shown when a tab the user attached to the Duck.ai prompt can't be read (it timed out, has no content or failed to load), so it wasn't attached",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This page can't be read. Try adding it again."
+          }
+        }
+      }
+    },
     "aichat.attach-tabs.stale-selection" : {
       "comment" : "Error shown when a tab picked from the attach menu, the add-tabs modal or the @-mention picker can't be attached because it has closed or moved to another page since the list was built",
       "extractionState" : "extracted_with_value",
@@ -2924,7 +2936,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "You can only attach %d files per conversation."
+            "value" : "You can only add %d files per conversation."
           }
         },
         "es" : {
@@ -3044,7 +3056,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The attached files exceed the total size limit of %d MB."
+            "value" : "The added files exceed the total size limit of %dMB."
           }
         },
         "es" : {
@@ -3104,7 +3116,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This file is too large. The maximum file size is %d MB."
+            "value" : "This file is too large. The maximum file size is %dMB."
           }
         },
         "es" : {
@@ -3164,7 +3176,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "One of the files attached has more pages than we support. Please upload files with %d pages or fewer."
+            "value" : "One of the files added has more pages than we support. Please add files with %d pages or fewer."
           }
         },
         "es" : {
@@ -3284,7 +3296,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "You can only attach %d images per conversation."
+            "value" : "You can only add %d images per conversation."
           }
         },
         "es" : {
@@ -3344,7 +3356,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "You can only attach %d images at a time."
+            "value" : "You can only add %d images at a time."
           }
         },
         "es" : {
@@ -3764,7 +3776,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This file type is not supported, please attach a %1$@ or %2$@."
+            "value" : "The file type is not supported. Please add a %1$@ or %2$@."
           }
         },
         "es" : {
@@ -3824,7 +3836,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This file type is not supported, please attach a %@."
+            "value" : "The file type is not supported. Please add a %@."
           }
         },
         "es" : {
@@ -80872,6 +80884,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не сейчас"
+          }
+        }
+      }
+    },
+    "offline-games.card.play" : {
+      "comment" : "Button on the no-connection error page's games card that opens the games",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Play a game?"
+          }
+        }
+      }
+    },
+    "offline-games.title" : {
+      "comment" : "Address bar title of the page with games that work offline, shown as DuckDuckGo > Games",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Games"
           }
         }
       }
