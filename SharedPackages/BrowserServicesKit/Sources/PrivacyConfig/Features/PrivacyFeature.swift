@@ -95,6 +95,7 @@ public enum PrivacyFeature: String {
     case eventHub
     case aiChatBrowserTools
     case pageTranslation
+    case browserUiLock
     /// The content-scope-scripts feature that reports text selections. Native reads its settings and writes its
     /// state into the injected config; the `aiChat` sub-feature of the same name gates it.
     case selectionTools
@@ -179,13 +180,6 @@ public enum MacOSBrowserConfigSubfeature: String, PrivacySubfeature {
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1212444166689969
     case warnBeforeQuit
 
-    /// Feature flag for a macOS Tahoe fix only
-    /// https://app.asana.com/1/137249556945/project/1204006570077678/task/1211448334620171?focus=true
-    case blurryAddressBarTahoeFix
-
-    /// Prevents IME composition-confirm Return from submitting the address bar.
-    case addressBarIMEConfirmFix
-
     /// Feature Flag for the First Time Quit Survey
     /// https://app.asana.com/1/137249556945/inbox/1203972458584425/item/1212200919350194/story/1212483080081687
     case firstTimeQuitSurvey
@@ -220,27 +214,30 @@ public enum MacOSBrowserConfigSubfeature: String, PrivacySubfeature {
     /// Enable Look Up (three-finger click) while keeping link preview disabled
     case webViewLookUpAction
 
+    /// Keeps a tab's web view transparent until its first page is on screen, so dark mode doesn't flash white
+    /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221412521003581
+    case transparentWebViewUntilFirstPaint
+
     /// Enables showing browsing history domains in the first-time quit survey
     case websitesHistoryFirstTimeQuitSurvey
 
     /// Autoplay policy control via WKWebpagePreferences
     case autoplayPolicy
 
-    /// Enables lazy reload for the more options menu
-    case lazyMenuRebuild
-
     case screenTimeCleaning
 
     /// Option to install Chrome extension during onboarding (DMG only)
     case onboardingChromeExtension
+
+    /// Shows the browser colour picker in the onboarding customization step.
+    /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221479245492043?focus=true
+    case onboardingBrowserColorExperiment
 
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1220508765107909
     case onboardingSearchOrChat
 
     /// https://app.asana.com/1/137249556945/task/1219830175419009
     case onboardingFavoritesStepExperiment
-
-    case onboardingFavoritesStepSitePixels
 
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221128319329886
     case onboardingSegmentedExperiment
@@ -280,6 +277,9 @@ public enum MacOSBrowserConfigSubfeature: String, PrivacySubfeature {
     /// Keeps the traffic lights visible in full screen on macOS 27 by observing the frame view's `buttonRevealAmount`
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221025105254367
     case trafficLightObserver
+
+    /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221483860721459
+    case offlineGames
 }
 
 public enum TabManagerSubfeature: String, PrivacySubfeature {
@@ -380,8 +380,6 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
     /// Enables the "Attach to Duck.ai" context-menu item that attaches selected text as the sidebar's page context
     case selectionContext
 
-    case sidebarSuggestedPrompts
-
     /// Enables updated AI features settings screen
     case aiFeaturesSettingsUpdate
 
@@ -428,6 +426,9 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
 
     /// Enables attaching content from multiple open tabs in the iOS contextual AI chat sheet.
     case contextualAttachMoreTabs
+
+    /// Enables Ask Duck.ai actions for web tabs in the iOS tab switcher.
+    case tabSwitcherMenus
 
     /// Enables the address-bar Duck.ai menu and the floating contextual input that replaces the
     /// pre-submit contextual sheet on iPhone.
@@ -479,9 +480,6 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
     /// Duck.ai actions on selected text in the browser, offered from the selection edit menu.
     case textActions
 
-    /// Shows a link in Settings → AI Features that opens the Duck.ai Settings modal.
-    case settingsLinkInAiFeatures
-
     case sidebarResizable
 
     case sidebarFloating
@@ -518,6 +516,10 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
     /// Attaches page context to the sidebar by default; a manual remove lasts across navigation.
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1219574855267767?focus=true
     case pageContextAutoAttach
+
+    /// Surfaces page read failures to the user instead of attaching nothing silently.
+    /// https://app.asana.com/1/137249556945/project/1203972458584429/task/1221413723017415
+    case pageContextErrors
 
     /// Enables attaching content from multiple open tabs to the Duck.ai sidebar chat.
     case sidebarAttachMoreTabs
@@ -651,10 +653,6 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
     /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1220115595487712
     case swipeChromeRefinements
 
-    /// macOS only. When on, the onboarding Search/Duck.ai toggle choice also drives the New Tab Page
-    /// search-mode toggle and seeds the duckduckgo.com homepage. Off keeps the choice address-bar only.
-    case onboardingToggleAffectsNtpAndDdg
-
     /// Enables the macOS native "Customize Responses" UI (omnibar + New Tab Page entry points).
     case customizeResponses
 
@@ -707,6 +705,8 @@ public enum AIChatSubfeature: String, Equatable, PrivacySubfeature {
     /// iOS only. The voice button in a Duck.ai chat with messages continues that chat by voice.
     /// https://app.asana.com/0/0/1217878433324673/f
     case voiceInExistingChat
+
+    case shareSheet
 
     /// Offers to translate and summarize pages in another language from the Duck.ai tab-bar button (macOS).
     /// https://app.asana.com/1/137249556945/project/1203972458584429/task/1220953171633449
@@ -934,6 +934,10 @@ public enum PrivacyProSubfeature: String, Equatable, PrivacySubfeature {
     /// including from a background task, so a session isn't lost when the app isn't opened for a long time.
     /// iOS: https://app.asana.com/1/137249556945/project/1211834678943996/task/1220932925742163
     case authBackgroundTokenRefresh
+
+    /// Carries extra hosts allowed in the subscription purchase web view; when disabled, only the hardcoded allowlist applies.
+    /// iOS: https://app.asana.com/1/137249556945/project/1211834678943996/task/1221497703932833
+    case subscriptionWebViewAllowedDomains
 }
 
 public enum DuckPlayerSubfeature: String, PrivacySubfeature {
@@ -1210,6 +1214,9 @@ public enum ExtensionManagementSubfeature: String, PrivacySubfeature {
     /// Enables web extensions for internal users on macOS, independently of `isLaunchedExtensions`.
     /// https://app.asana.com/1/137249556945/project/1201899738287924/task/1220747893847476
     case isLaunchedExtensionsInternal
+    /// Allows promoting third-party password manager extensions from the extensions catalog.
+    /// https://app.asana.com/1/137249556945/project/1211834678943996/task/1221311793918739
+    case passwordManagerPromos
 }
 
 public enum ExtensionsCatalogSubfeature: String, CaseIterable, PrivacySubfeature {
@@ -1222,4 +1229,6 @@ public enum ExtensionsCatalogSubfeature: String, CaseIterable, PrivacySubfeature
     case darkReader
     case protonPass
     case dashlane
+    case nordPass
+    case roboForm
 }

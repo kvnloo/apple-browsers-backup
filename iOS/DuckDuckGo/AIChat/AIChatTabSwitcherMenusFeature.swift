@@ -1,7 +1,8 @@
 //
-//  ProcessExtension.swift
+//  AIChatTabSwitcherMenusFeature.swift
+//  DuckDuckGo
 //
-//  Copyright © 2021 DuckDuckGo. All rights reserved.
+//  Copyright © 2026 DuckDuckGo. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -16,17 +17,22 @@
 //  limitations under the License.
 //
 
-import Foundation
+import FeatureFlags_iOS
+import PrivacyConfig
 
-extension Process {
+protocol AIChatTabSwitcherMenusFeatureProviding {
+    var isAvailable: Bool { get }
+}
 
-    convenience init(_ command: String, _ args: String..., workDirectory: URL? = nil) {
-        self.init()
-        self.executableURL = URL(fileURLWithPath: command)
-        self.arguments = args
-        if let workDirectory = workDirectory {
-            self.currentDirectoryURL = workDirectory
-        }
+struct AIChatTabSwitcherMenusFeature: AIChatTabSwitcherMenusFeatureProviding {
+
+    private let featureFlagger: any FeatureFlagger
+
+    init(featureFlagger: any FeatureFlagger) {
+        self.featureFlagger = featureFlagger
     }
 
+    var isAvailable: Bool {
+        featureFlagger.isFeatureOn(.aiChatTabSwitcherMenus)
+    }
 }

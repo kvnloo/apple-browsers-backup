@@ -565,6 +565,8 @@ final class DefaultOmniBarView: UIView, OmniBarView, ExpandableOmniBarView {
     var onSelectedToolClearTapped: (() -> Void)?
     var onCreateImageModelSwitchNoticeDismissed: (() -> Void)?
     var onFooterLinkTapped: ((UTIFooterItem.ID, URL) -> Void)?
+    var onFooterPrimaryTapped: ((UTIFooterItem.ID) -> Void)?
+    var onFooterDismissTapped: ((UTIFooterItem.ID) -> Void)?
     var onFooterVisibilityChanged: (([UTIFooterItem.ID]) -> Void)?
 
     private var canShowToolPicker: Bool {
@@ -705,6 +707,18 @@ final class DefaultOmniBarView: UIView, OmniBarView, ExpandableOmniBarView {
     var isPromptOverLimit = false {
         didSet {
             guard oldValue != isPromptOverLimit else { return }
+            updateAIChatSendButton(hasText: !(aiChatTextView.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    /// A spent allowance blocks sending, voice and the controls that shape a prompt, as on iPhone.
+    var isInputBlockedByUsageLimit = false {
+        didSet {
+            guard oldValue != isInputBlockedByUsageLimit else { return }
+            for button in [modelPickerButton, reasoningPickerButton, toolPickerButton] {
+                button.isEnabled = !isInputBlockedByUsageLimit
+            }
+            refreshAttachButtonVisibility()
             updateAIChatSendButton(hasText: !(aiChatTextView.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
@@ -2183,8 +2197,12 @@ extension DefaultOmniBarView {
             if !renderedFooterMessages.contains(item) {
                 row.configure(with: item.message, animateIcon: false)
             }
+            row.onPrimaryTap = { [weak self] in self?.onFooterPrimaryTapped?(item.id) }
             row.onDismissTap = { [weak self] in
-                guard item.id == .modelSwitch else { return }
+                guard item.id == .modelSwitch else {
+                    self?.onFooterDismissTapped?(item.id)
+                    return
+                }
                 self?.onCreateImageModelSwitchNoticeDismissed?()
             }
             row.onLinkTap = { [weak self] url in self?.onFooterLinkTapped?(item.id, url) }
@@ -2577,7 +2595,7 @@ extension DefaultOmniBarView {
     }
 
     private func refreshAttachButtonVisibility() {
-        attachButton.isEnabled = isAttachButtonEnabled && attachButton.menu != nil
+        attachButton.isEnabled = isAttachButtonEnabled && attachButton.menu != nil && !isInputBlockedByUsageLimit
         // Attach availability drives where the tool picker anchors, so re-evaluate it on every call
         // (including the early-return paths below).
         updateToolPickerLeadingConstraint()
@@ -2679,7 +2697,7 @@ extension DefaultOmniBarView {
         let attachments = attachmentsStripView.attachments
         let hasValidAttachment = attachments.contains { !$0.isInvalid }
         let hasInvalidAttachment = attachments.contains(where: \.isInvalid)
-        let canSubmit = !hasInvalidAttachment && !isPromptOverLimit && (hasText || hasValidAttachment)
+        let canSubmit = !isInputBlockedByUsageLimit && !hasInvalidAttachment && !isPromptOverLimit && (hasText || hasValidAttachment)
         let accentColor = fireMode ? UIColor(singleUseColor: .fireModeAccent) : UIColor(designSystemColor: .accentPrimary)
         if canSubmit {
             setAIChatSendButtonContent(DesignSystemImages.Glyphs.Size24.arrowRightSmall)
@@ -2688,7 +2706,7 @@ extension DefaultOmniBarView {
             aiChatSendButton.backgroundColor = isTermsLabel ? UIColor(designSystemColor: .buttonsPrimaryDefault) : accentColor
             aiChatSendButton.tintColor = UIColor(designSystemColor: isTermsLabel ? .buttonsPrimaryText : .accentContentPrimary)
             aiChatSendButton.isEnabled = true
-        } else if !hasText && attachments.isEmpty && termsOfServiceSendButton == nil {
+        } else if !isInputBlockedByUsageLimit && !hasText && attachments.isEmpty && termsOfServiceSendButton == nil {
             setAIChatSendButtonContent(DesignSystemImages.Glyphs.Size24.voice)
             aiChatSendButton.backgroundColor = accentColor
             aiChatSendButton.tintColor = UIColor(designSystemColor: .accentContentPrimary)

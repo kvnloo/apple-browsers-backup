@@ -41,6 +41,9 @@ private final class MockUserAuthenticator: UserAuthenticating {
     func isAuthenticationPromptNeeded(reason: DeviceAuthenticator.AuthenticationReason) -> Bool {
         stubIsAuthenticationPromptNeeded
     }
+    func canAuthenticate() -> Bool {
+        true
+    }
     func authenticateUser(reason: DeviceAuthenticator.AuthenticationReason, result: @escaping (DeviceAuthenticationResult) -> Void) {
         result(nextResult())
     }
@@ -415,6 +418,38 @@ final class SyncDialogControllerTests: XCTestCase {
 
         XCTAssertEqual(authenticator.authenticateUserCallCount, 0)
         XCTAssertEqual(managementDialogModel.currentDialog, .syncAnotherDevicePrompt)
+    }
+
+    func testSyncSetupPressed_whenNotSynced_showsPromptWithoutAuthenticating() async {
+        ddgSyncing.account = nil
+
+        await syncDialogController.syncSetupPressed(source: .moreMenu)
+
+        XCTAssertEqual(authenticator.authenticateUserCallCount, 0)
+        XCTAssertEqual(managementDialogModel.currentDialog, .syncAnotherDevicePrompt)
+        XCTAssertFalse(pixelKitMock.actualFireCalls.contains { $0.pixel.name == SyncSettingsPixelKitEvent.backUpThisDeviceTapped.name })
+    }
+
+    func testSyncSetupPressed_thenSyncThisDeviceOnlyFromPrompt_authenticatesAndAttributesSignupToSource() async throws {
+        ddgSyncing.account = nil
+        ddgSyncing.recoveryCodeOverride = testRecoveryCode
+        await syncDialogController.syncSetupPressed(source: .moreMenu)
+
+        await syncDialogController.syncThisDeviceOnlyFromPrompt()
+
+        XCTAssertEqual(authenticator.authenticateUserCallCount, 1)
+        XCTAssertEqual(managementDialogModel.currentDialog, .saveRecoveryCode(testRecoveryCode))
+        let signup = try XCTUnwrap(pixelKitMock.actualFireCalls.first { $0.pixel.name == "m_mac_sync_signup_direct" })
+        XCTAssertEqual(signup.additionalParameters?["source"], SyncDeviceButtonTouchpoint.moreMenu.rawValue)
+    }
+
+    func testSyncSetupPressed_whenAlreadySynced_authenticatesImmediately() async {
+        ddgSyncing.account = SyncAccount(deviceId: "1", deviceName: "", deviceType: "", userId: "", primaryKey: Data(), secretKey: Data(), token: nil, state: .active)
+
+        await syncDialogController.syncSetupPressed(source: .moreMenu)
+
+        XCTAssertEqual(authenticator.authenticateUserCallCount, 1)
+        XCTAssertNotEqual(managementDialogModel.currentDialog, .syncAnotherDevicePrompt)
     }
 
     func testSyncThisDeviceOnlyFromPrompt_whenAuthenticationDeferred_authenticatesThenCreatesAccount() async {
