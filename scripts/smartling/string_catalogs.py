@@ -21,6 +21,7 @@ Licensed under the Apache License, Version 2.0
 """
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -246,6 +247,43 @@ def required_cases(existing: Dict, source: Dict, locale: str) -> set:
         forms is None or all(case[i + 1] in forms for i in range(len(case) - 1) if case[i] == 'plural'))}
 
 
+def variation_parent(localization: Dict, case: tuple) -> Optional[Dict]:
+    """The variations of a kind that hold a variation case, such as localization['variations']['plural'] for
+    ('plural', 'zero'), or None when the localization doesn't vary that way."""
+    node, index = localization, 0
+    while node is not None and index < len(case) - 1:
+        if case[index] in node.get('substitutions', {}):
+            node = node['substitutions'][case[index]]
+            index += 1
+        kind_cases = node.get('variations', {}).get(case[index])
+        if kind_cases is None or index + 2 == len(case):
+            return kind_cases
+        node = kind_cases.get(case[index + 1])
+        index += 2
+    return None
+
+
+def with_explicit_forms(localization: Dict, existing: Optional[Dict], source: Dict, locale: str) -> Dict:
+    """A downloaded translation with the plural forms the English gives explicitly but the language doesn't use for
+    whole numbers, such as zero, taken from the existing translation. Smartling only returns the forms a language
+    uses, so without them an import would turn "No other websites" into "0 other websites"."""
+    forms = PLURAL_FORMS.get(locale)
+    if existing is None or forms is None:
+        return localization
+    present, english = variation_cases(localization), variation_cases(source)
+    missing = sorted((case for case in variation_cases(existing)
+                      if case not in present and case in english and case[-2] == 'plural' and case[-1] not in forms),
+                     key=len)
+    if not missing:
+        return localization
+    merged = copy.deepcopy(localization)
+    for case in missing:
+        parent = variation_parent(merged, case)
+        if parent is not None:
+            parent[case[-1]] = copy.deepcopy(variation_parent(existing, case)[case[-1]])
+    return merged
+
+
 def sequential_positions(value: str) -> bool:
     numbers = [int(n) for n in POSITIONAL.findall(value)]
     return numbers == list(range(1, len(numbers) + 1))
@@ -363,6 +401,7 @@ def import_locale(root: Path, path: str, smartling_locale: str, downloaded: Dict
             continue
         localizations = target.setdefault('localizations', {})
         existing = localizations.get(locale)
+        localization = with_explicit_forms(localization, existing, current, locale)
         if existing is not None and same_format(existing, localization):
             continue
         if lacks_plural_forms(localization, current, locale) or (

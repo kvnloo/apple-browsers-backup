@@ -150,13 +150,56 @@ def get_changed_nslocalized_string_keys(file_path: str) -> Tuple[Set[str], Set[s
 
     return new_keys, modified_keys
 
+def call_arguments(content: str, start: int) -> str:
+    """The arguments of the call whose opening parenthesis is at start, up to its closing parenthesis."""
+    depth = 0
+    index = start
+    while index < len(content):
+        char = content[index]
+        if char == '"':
+            index += 1
+            while index < len(content) and content[index] != '"':
+                index += 2 if content[index] == '\\' else 1
+        elif char == '(':
+            depth += 1
+        elif char == ')':
+            depth -= 1
+            if depth == 0:
+                return content[start + 1:index]
+        index += 1
+    return content[start + 1:]
+
+
 def extract_string_value_for_key(content: str, key: str) -> Optional[str]:
-    """Extract the value parameter for a specific NSLocalizedString key."""
-    pattern = rf'NSLocalizedString\s*\(\s*"{re.escape(key)}"[\s\S]*?value:\s*"((?:[^"\\]|\\.)*)"'
-    match = re.search(pattern, content, re.MULTILINE | re.DOTALL)
-    if match:
-        return match.group(1)
-    return None
+    """Extract the value parameter of the NSLocalizedString call for a key, as written in the Swift literal."""
+    match = re.search(rf'NSLocalizedString\s*\(\s*"{re.escape(key)}"', content)
+    if not match:
+        return None
+    arguments = call_arguments(content, content.index('(', match.start()))
+    value = re.search(r'\bvalue:\s*"((?:[^"\\]|\\.)*)"', arguments)
+    return value.group(1) if value else None
+
+
+SWIFT_ESCAPES = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', '"': '"', "'": "'", '\\': '\\'}
+SPECIFIER = re.compile(r'%(?:(\d+)\$)?([-+ #0\'.\d]*(?:hh|h|ll|l|q|L|z|t|j)?[@dDiuUxXoOfFeEgGcCsSpaA%])')
+
+
+def swift_literal_value(literal: str) -> str:
+    """The text of a Swift string literal's contents, with its escapes resolved."""
+    return re.sub(r'\\(u\{([0-9a-fA-F]+)\}|.)',
+                  lambda m: chr(int(m.group(2), 16)) if m.group(2) else SWIFT_ESCAPES.get(m.group(1), m.group(0)),
+                  literal)
+
+
+def explicit_positions(value: str) -> str:
+    """The value with every format specifier numbered by the argument it reads, so %@ %d reads as %1$@ %2$d."""
+    implicit = iter(range(1, value.count('%') + 2))
+
+    def number(match):
+        if match.group(2) == '%':
+            return match.group(0)
+        return f'%{match.group(1) or next(implicit)}${match.group(2)}'
+    return SPECIFIER.sub(number, value)
 
 # =============================================================================
 # String File Parsing
@@ -219,6 +262,32 @@ def check_key_in_strings(key: str, file_path: str) -> bool:
 
     strings = parse_strings_file(content)
     return key in strings
+
+def catalog_english_values(key: str, string_files: Dict[str, List[str]]) -> List[str]:
+    """The English value of a key in each String Catalog that has it as a plain string."""
+    values = []
+    for file_path in string_files.get('xcstrings', []):
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                entry = parse_xcstrings(f.read()).get('strings', {}).get(key)
+        except (FileNotFoundError, UnicodeDecodeError):
+            continue
+        value = (entry or {}).get('localizations', {}).get('en', {}).get('stringUnit', {}).get('value')
+        if value is not None:
+            values.append(value)
+    return values
+
+
+def has_outdated_english(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> bool:
+    """Whether the String Catalogs have the key as a plain string, but none with the English the code gives."""
+    with open(swift_file, 'r', encoding='utf-8') as f:
+        literal = extract_string_value_for_key(f.read(), key)
+    values = catalog_english_values(key, string_files)
+    if literal is None or not values:
+        return False
+    code_value = explicit_positions(swift_literal_value(literal))
+    return all(explicit_positions(value) != code_value for value in values)
+
 
 def find_key_in_string_files(key: str, string_files: Dict[str, List[str]]) -> Optional[str]:
     """
@@ -313,6 +382,8 @@ def verify_string_changes(platform: str) -> Tuple[List[str], List[str]]:
             string_file = find_key_in_string_files(key, string_files)
             if not string_file:
                 missing_new_keys.append(f"{swift_file}::{key}")
+            elif has_outdated_english(swift_file, key, string_files):
+                missing_modified_keys.append(f"{swift_file}::{key}")
             else:
                 print(f"     ✓ Key '{key}' found")
 
@@ -320,6 +391,11 @@ def verify_string_changes(platform: str) -> Tuple[List[str], List[str]]:
             string_file = find_key_in_string_files(key, string_files)
             if not string_file:
                 missing_modified_keys.append(f"{swift_file}::{key}")
+            elif string_file.endswith('.xcstrings'):
+                if has_outdated_english(swift_file, key, string_files):
+                    missing_modified_keys.append(f"{swift_file}::{key}")
+                else:
+                    print(f"     ✓ Key '{key}' found with updated value")
             else:
                 if string_file not in changed_string_files_cache:
                     changed_string_files_cache[string_file] = is_file_changed(string_file)

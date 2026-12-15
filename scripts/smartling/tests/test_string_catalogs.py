@@ -237,6 +237,46 @@ class ImportTests(RepoTestCase):
         self.assertEqual(self.read(self.PATH)['strings']['x']['localizations']['de'], corrected)
         self.assertEqual((stats['imported'], stats['incomplete']), (1, 0))
 
+    def test_keeps_the_zero_form_the_english_gives_when_the_download_lacks_it(self):
+        self.write(self.PATH, catalog({'x': {'localizations': {
+            'en': plural({'zero': 'No other sites', 'one': '%d other site', 'other': '%d other sites'}),
+            'de': plural({'zero': 'Keine anderen Seiten', 'one': '%d andere Seite', 'other': '%d andere Seiten'})}}}))
+        folder = self.downloaded('de-DE', {'x': {'localizations': {
+            'de-DE': plural({'one': '%1$d weitere Seite', 'other': '%1$d weitere Seiten'})}}})
+
+        stats = string_catalogs.import_dir(self.root, folder)
+
+        self.assertEqual(self.read(self.PATH)['strings']['x']['localizations']['de'], plural({
+            'zero': 'Keine anderen Seiten', 'one': '%1$d weitere Seite', 'other': '%1$d weitere Seiten'}))
+        self.assertEqual(stats['imported'], 1)
+
+    def test_keeps_the_zero_form_of_a_plural_substitution_the_english_gives(self):
+        def localization(text, forms):
+            return {'stringUnit': unit(text)['stringUnit'], 'substitutions': {'count': {
+                'argNum': 1, 'formatSpecifier': 'd', 'variations': {'plural': {
+                    form: unit(value) for form, value in forms.items()}}}}}
+        english = localization('%#@count@ and %2$@', {'zero': 'Only', 'one': '%d other', 'other': '%d others'})
+        german = localization('%#@count@ und %2$@', {'zero': 'Nur', 'one': '%d anderer', 'other': '%d andere'})
+        self.write(self.PATH, catalog({'x': {'localizations': {'en': english, 'de': german}}}))
+        downloaded = localization('%#@count@ und %2$@', {'one': '%1$d weiterer', 'other': '%1$d weitere'})
+        folder = self.downloaded('de-DE', {'x': {'localizations': {'de-DE': downloaded}}})
+
+        string_catalogs.import_dir(self.root, folder)
+
+        forms = self.read(self.PATH)['strings']['x']['localizations']['de']['substitutions']['count']['variations']['plural']
+        self.assertEqual(forms, {'zero': unit('Nur'), 'one': unit('%1$d weiterer'), 'other': unit('%1$d weitere')})
+
+    def test_drops_a_zero_form_the_english_no_longer_gives(self):
+        self.write(self.PATH, catalog({'x': {'localizations': {
+            'en': plural({'one': '%d other site', 'other': '%d other sites'}),
+            'de': plural({'zero': 'Keine anderen Seiten', 'one': '%d andere Seite', 'other': '%d andere Seiten'})}}}))
+        corrected = plural({'one': '%1$d weitere Seite', 'other': '%1$d weitere Seiten'})
+        folder = self.downloaded('de-DE', {'x': {'localizations': {'de-DE': corrected}}})
+
+        string_catalogs.import_dir(self.root, folder)
+
+        self.assertEqual(self.read(self.PATH)['strings']['x']['localizations']['de'], corrected)
+
     def test_takes_a_plain_translation_once_the_english_is_no_longer_plural(self):
         self.write(self.PATH, catalog({'chats': {'localizations': {
             'en': unit('Chats'),
