@@ -34,7 +34,7 @@
       "location" : "https://github.com/duckduckgo/content-scope-scripts.git",
       "state" : {
         "branch" : "pr-releases/lantean/ntp-password-manager-cards",
-        "revision" : "f858af11e62fb0e8370a429c417f78e6a9c65c77"
+        "revision" : "3588c5fb726ebc10097eb59234ab06bb26bb9be1"
       }
     },
     {
