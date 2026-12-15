@@ -1,19 +1,22 @@
 {
-  "source_commit": "3a18e3375a59a321cd6f56bcee21dafba0000476",
-  "built_at": "2026-12-09T19:30:17.397Z",
+  "source_commit": "7086510f9a4edd1c07523f0f9767e3b935cb4cd0",
+  "built_at": "2026-12-15T06:19:16.607Z",
   "games": [
     "dax_bricks",
-    "dax_gobbler",
-    "dax_sweeper",
-    "dax_parade",
-    "dax_blaster",
-    "dax_defense",
-    "dax_swarm",
     "dax_flutter",
+    "dax_sweeper",
+    "dax_solitaire",
+    "dax_parade",
+    "dax_sudoku",
+    "dax_crossing",
     "dax_racer",
-    "dax_artillery"
+    "dax_gobbler",
+    "dax_swarm",
+    "dax_blaster",
+    "dax_artillery",
+    "dax_defense"
   ],
-  "locales_version": "bd51f40b0bb8168c1a84b81f05a52ced4af15ae1",
+  "locales_version": "a1e90c400348cd403b213c333e54e7bc4b448abd",
   "locales": [
     "af_ZA",
     "be_BY",
