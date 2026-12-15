@@ -241,6 +241,9 @@
 /* Header tile label in the app menu on a Duck.ai tab — opens the Duck.ai-specific settings screen */
 "aichat.appMenu.header.chatSettings" = "Chat Settings";
 
+/* Error under the Duck.ai input when a page or tab the user attached couldn't be read, so nothing was attached. */
+"aichat.attach-page.unreadable" = "This page can't be read. Try adding it again.";
+
 /* Error message displayed when the user has attached more files than are allowed in a conversation. Parameter is the backend-provided maximum number of files. */
 "aichat.attachment.file.count.limit" = "You can only attach %d files per conversation.";
 
@@ -309,6 +312,9 @@
 
 /* Generic error message displayed when the user tries to upload an unsupported file type and we cannot determine the accepted types */
 "aichat.attachment.unsupported.file.type" = "This file type is not supported.";
+
+/* Error under the Duck.ai input when the newly selected model can't take an attached file or image. The attachment is kept and returns when a model that supports it is selected. */
+"aichat.attachment.unsupported.file.type.model" = "This file type is not supported for the selected model.";
 
 /* Error message for unsupported file type when multiple types are accepted. First parameter is a comma-separated list of all accepted types except the last. Second parameter is the last accepted type. Full example: This file type is not supported, please attach a PNG, JPG, WebP, GIF or PDF. */
 "aichat.attachment.unsupported.file.type.multiple" = "This file type is not supported, please attach a %1$@ or %2$@.";
