@@ -7929,6 +7929,7 @@ extension MainViewController: OmniBarDelegate {
         hideSuggestionTray()
         hideNotificationBarIfBrokenSitePromptShown()
         guard let page = tabManager.replacePageWithNewTabPage(in: tab) else { return }
+        pixelFiring?.fire(AddressBarHomeButtonPixel.pressed, frequency: .dailyAndCount)
         tab.homeButtonHistory.navigate(leaving: .page(page))
         showNewTabPageInCurrentTab()
         showKeyboardOnNewTabPageIfAllowed()
