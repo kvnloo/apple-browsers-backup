@@ -11,6 +11,8 @@ from pathlib import Path
 SCRIPT_PATH = Path(__file__).parents[1] / 'verify_string_extraction.py'
 SOURCE = 'iOS/DuckDuckGo/UserText.swift'
 CATALOG = 'iOS/DuckDuckGo/Localizable.xcstrings'
+WIDGET_CATALOG = 'iOS/Widgets/Localizable.xcstrings'
+SYNC_CATALOG = 'iOS/LocalPackages/SyncUI-iOS/Sources/SyncUI-iOS/Resources/Localizable.xcstrings'
 
 
 def swift(*calls):
@@ -150,6 +152,38 @@ class VerifyStringExtractionTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn('Key: popups', result.stdout)
+
+    def testWhenASharedSourceChangesEnglishThatOnlyOneTargetsCatalogTakesThenTheCheckFails(self):
+        self.commit_base({SOURCE: swift(localized('vpn', 'Old')), CATALOG: catalog({'vpn': 'Old'}),
+                          WIDGET_CATALOG: catalog({'vpn': 'Old'})})
+        self.write(SOURCE, swift(localized('vpn', 'New')))
+        self.write(CATALOG, catalog({'vpn': 'New'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('Key: vpn', result.stdout)
+
+    def testWhenASharedSourceChangesEnglishThatEveryTargetsCatalogTakesThenTheCheckPasses(self):
+        self.commit_base({SOURCE: swift(localized('vpn', 'Old')), CATALOG: catalog({'vpn': 'Old'}),
+                          WIDGET_CATALOG: catalog({'vpn': 'Old'})})
+        self.write(SOURCE, swift(localized('vpn', 'New')))
+        self.write(CATALOG, catalog({'vpn': 'New'}))
+        self.write(WIDGET_CATALOG, catalog({'vpn': 'New'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAnotherTargetHasTheKeyWithItsOwnEnglishThenOnlyThisCodesCatalogMustMatch(self):
+        self.commit_base({SOURCE: swift(localized('limit', 'Manage')), CATALOG: catalog({'limit': 'Manage'}),
+                          SYNC_CATALOG: catalog({'limit': 'Manage passwords…'})})
+        self.write(SOURCE, swift(localized('limit', 'Manage Passwords')))
+        self.write(CATALOG, catalog({'limit': 'Manage Passwords'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
 
 
 if __name__ == '__main__':

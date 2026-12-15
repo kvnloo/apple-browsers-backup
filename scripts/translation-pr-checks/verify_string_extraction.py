@@ -268,10 +268,13 @@ def check_key_in_strings(key: str, file_path: str) -> bool:
     strings = parse_strings_file(content)
     return key in strings
 
-def catalog_english_localizations(key: str, string_files: Dict[str, List[str]]) -> List[Dict]:
-    """The English localization of a key in each String Catalog that has one."""
-    localizations = []
+def catalog_english_localizations(key: str, string_files: Dict[str, List[str]]) -> Dict[str, Dict]:
+    """The English localization of a key in each String Catalog that has one, by catalog path. Exports for
+    Smartling under scripts/assets aren't catalogs of any target."""
+    localizations = {}
     for file_path in string_files.get('xcstrings', []):
+        if f'{os.sep}scripts{os.sep}assets{os.sep}' in file_path:
+            continue
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 entry = parse_xcstrings(f.read()).get('strings', {}).get(key)
@@ -279,8 +282,19 @@ def catalog_english_localizations(key: str, string_files: Dict[str, List[str]]) 
             continue
         english = (entry or {}).get('localizations', {}).get('en')
         if english:
-            localizations.append(english)
+            localizations[file_path] = english
     return localizations
+
+
+_base_catalogs: Dict[str, Dict] = {}
+
+
+def base_english(file_path: str, key: str) -> Optional[Dict]:
+    """The English localization of a key in a String Catalog on the base branch, or None if it didn't have the key."""
+    if file_path not in _base_catalogs:
+        _base_catalogs[file_path] = parse_xcstrings(get_files_content_at_base([file_path]).get(file_path, ''))
+    entry = _base_catalogs[file_path].get('strings', {}).get(key)
+    return (entry or {}).get('localizations', {}).get('en')
 
 
 def matches_english(english: Dict, code_value: str) -> bool:
@@ -294,14 +308,24 @@ def matches_english(english: Dict, code_value: str) -> bool:
 
 
 def has_outdated_english(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> bool:
-    """Whether the String Catalogs have the key, but none with the English the code gives."""
-    with open(swift_file, 'r', encoding='utf-8') as f:
-        literal = extract_string_value_for_key(f.read(), key)
+    """Whether a String Catalog that this code feeds keeps other English than the code gives. A shared source feeds
+    the catalog of every target that compiles it, so each must match: every catalog that gains the key in this
+    change, or had the code's English for it on the base branch. A catalog that had other English for the key belongs
+    to other code. When no catalog is fed by this code, one with the code's English is enough."""
+    current_content, base_content = get_file_contents(swift_file)
+    literal = extract_string_value_for_key(current_content, key)
     localizations = catalog_english_localizations(key, string_files)
     if literal is None or not localizations:
         return False
     code_value = swift_literal_value(literal)
-    return not any(matches_english(english, code_value) for english in localizations)
+    base_literal = extract_string_value_for_key(base_content, key)
+    base_value = swift_literal_value(base_literal) if base_literal is not None else None
+    fed = [english for path, english in localizations.items()
+           if (previous := base_english(path, key)) is None
+           or (base_value is not None and matches_english(previous, base_value))]
+    if fed:
+        return not all(matches_english(english, code_value) for english in fed)
+    return not any(matches_english(english, code_value) for english in localizations.values())
 
 
 def find_key_in_string_files(key: str, string_files: Dict[str, List[str]]) -> Optional[str]:

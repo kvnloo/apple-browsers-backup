@@ -116,8 +116,9 @@ def tag_problem(translation: str, english: str) -> Optional[str]:
     return None
 
 
-def format_problems(translation: str, english: str, plural: bool) -> List[str]:
-    """Every rule's problem with a translation, compared with the English text at the same place."""
-    problems = [placeholder_problem(translation, [english], plural), link_problem(translation, english),
+def format_problems(translation: str, english: str, plural: bool, first_position: int = 1) -> List[str]:
+    """Every rule's problem with a translation, compared with the English text at the same place. Unnumbered
+    specifiers start at first_position, the argument a plural variant's substitution reads."""
+    problems = [placeholder_problem(translation, [english], plural, first_position), link_problem(translation, english),
                 tag_problem(translation, english)]
     return [problem for problem in problems if problem]

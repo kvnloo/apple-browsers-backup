@@ -25,6 +25,15 @@ def catalog(english, translations):
     return json.dumps({'sourceLanguage': 'en', 'strings': {'help.link': {'localizations': localizations}}})
 
 
+
+def new_count_catalog(german_variant):
+    def localization(text, variant):
+        return {'stringUnit': {'state': 'translated', 'value': '%1$@, %2$#@items@'}, 'substitutions': {'items': {
+            'argNum': 2, 'formatSpecifier': 'd', 'variations': {'plural': {
+                form: {'stringUnit': {'state': 'translated', 'value': variant}} for form in ('one', 'other')}}}}}
+    return json.dumps({'sourceLanguage': 'en', 'strings': {'browsing.menu.item.with.new.count': {'localizations': {
+        'en': localization('', '%d new'), 'de': localization('', german_variant)}}}})
+
 class FormatConsistencyCheckTests(unittest.TestCase):
 
     def setUp(self):
@@ -86,6 +95,23 @@ class FormatConsistencyCheckTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn('es: Missing link to duck://help', result.stdout)
+
+    def testWhenAPluralVariantReadsItsSubstitutionsArgumentThenTheCheckPasses(self):
+        self.commit_base({CATALOG: new_count_catalog('%2$d neu')})
+        self.write(CATALOG, new_count_catalog('%2$d neue Einträge'))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAPluralVariantReadsAnotherArgumentThanItsSubstitutionThenTheCheckFails(self):
+        self.commit_base({CATALOG: new_count_catalog('%2$d neu')})
+        self.write(CATALOG, new_count_catalog('%1$d neue Einträge'))
+
+        result = self.check('macOS')
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('de: Extra integer argument 1', result.stdout)
 
     def testWhenStringsFilesMoveToACatalogThenOnlyTranslationsTheMoveChangedAreChecked(self):
         moved = 'iOS/DuckDuckGo/Localizable.xcstrings'

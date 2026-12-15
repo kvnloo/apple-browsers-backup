@@ -36,7 +36,7 @@ import argparse
 import os
 import re
 import sys
-from typing import Callable, Dict, List, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from localization_utils import (
     get_changed_files,
@@ -51,8 +51,8 @@ MARKER = "**"
 
 # (display_key, file, locale, issues) where issues is a list of descriptions
 Finding = Tuple[str, str, str, List[str]]
-# (english, translation, subpath of the value in its localization) -> issues
-Rule = Callable[[str, str, str], List[str]]
+# (english, translation, subpath of the value in its localization[, first_position]) -> issues
+Rule = Callable[..., List[str]]
 
 
 def count_markers(value: str) -> int:
@@ -98,6 +98,23 @@ def flatten_localization(entry: Dict, prefix: str = "") -> Dict[str, str]:
 
 
 _WS_ESCAPES = (("\\n", "\n"), ("\\t", "\t"), ("\\r", "\r"))
+
+
+def argument_position(localization: Dict, sub_path: str) -> Optional[int]:
+    """The argument a value at sub_path reads its unnumbered specifiers from: the argNum of the innermost
+    substitution on its path, or None outside a substitution."""
+    node, position, parts, index = localization, None, sub_path.split(".") if sub_path else [], 0
+    while index < len(parts) and isinstance(node, dict):
+        if parts[index].startswith("sub:"):
+            node = node.get("substitutions", {}).get(parts[index][len("sub:"):])
+            argument = node.get("argNum") if isinstance(node, dict) else None
+            position = argument if isinstance(argument, int) else position
+            index += 1
+        else:
+            cases = node.get("variations", {}).get(parts[index], {})
+            node = cases.get(parts[index + 1]) if index + 1 < len(parts) and isinstance(cases, dict) else None
+            index += 2
+    return position
 
 
 def _edge_whitespace(segment: str) -> bool:
@@ -149,7 +166,7 @@ def marker_issues(source_value: str, loc_value: str) -> List[str]:
     return issues
 
 
-def marker_rule(source_value: str, loc_value: str, _sub_path: str) -> List[str]:
+def marker_rule(source_value: str, loc_value: str, _sub_path: str, _first_position: int = 1) -> List[str]:
     return marker_issues(source_value, loc_value)
 
 
@@ -258,7 +275,9 @@ def check_xcstrings_data(new_data: Dict, path: str, old_data: Dict = None, rule:
                 source_value = source_leaves.get(sub_path)
                 if source_value is None:
                     continue
-                issues = rule(source_value, loc_value, sub_path)
+                position = (argument_position(loc_entry, sub_path)
+                            or argument_position(localizations.get(source_lang, {}), sub_path) or 1)
+                issues = rule(source_value, loc_value, sub_path, position)
                 if issues:
                     display_key = f"{key} [{sub_path}]" if sub_path else key
                     findings.append((display_key, path, locale, issues))

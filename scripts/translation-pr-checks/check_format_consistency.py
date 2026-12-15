@@ -39,8 +39,8 @@ def is_plural(sub_path: str) -> bool:
     return any(part in PLURAL_CATEGORIES for part in sub_path.split("."))
 
 
-def format_rule(source_value: str, loc_value: str, sub_path: str) -> List[str]:
-    return format_problems(loc_value, source_value, plural=is_plural(sub_path))
+def format_rule(source_value: str, loc_value: str, sub_path: str, first_position: int = 1) -> List[str]:
+    return format_problems(loc_value, source_value, plural=is_plural(sub_path), first_position=first_position)
 
 
 def report(findings: List[Finding], mode_label: str) -> int:
