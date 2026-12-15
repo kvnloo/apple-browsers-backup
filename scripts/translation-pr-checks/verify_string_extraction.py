@@ -30,6 +30,9 @@ from localization_utils import (
     parse_xcstrings,
 )
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'smartling'))
+from string_catalogs import arguments, explicit_positions, localization_arguments
+
 # =============================================================================
 # Git Utilities
 # =============================================================================
@@ -155,6 +158,10 @@ def call_arguments(content: str, start: int) -> str:
     depth = 0
     index = start
     while index < len(content):
+        if content.startswith('"""', index):
+            end = content.find('"""', index + 3)
+            index = len(content) if end == -1 else end + 3
+            continue
         char = content[index]
         if char == '"':
             index += 1
@@ -170,18 +177,27 @@ def call_arguments(content: str, start: int) -> str:
     return content[start + 1:]
 
 
+def multiline_literal(body: str, indentation: str) -> str:
+    """The contents of a Swift multiline string literal as one escaped literal: each line without the closing
+    delimiter's indentation, and lines that end with a backslash joined to the next."""
+    lines = [line[len(indentation):] if line.startswith(indentation) else line.lstrip() for line in body.split('\n')]
+    return re.sub(r'(?<!\\)((?:\\\\)*)\\\n', r'\1', '\n'.join(lines))
+
+
 def extract_string_value_for_key(content: str, key: str) -> Optional[str]:
     """Extract the value parameter of the NSLocalizedString call for a key, as written in the Swift literal."""
     match = re.search(rf'NSLocalizedString\s*\(\s*"{re.escape(key)}"', content)
     if not match:
         return None
     arguments = call_arguments(content, content.index('(', match.start()))
+    multiline = re.search(r'\bvalue:\s*"""[ \t]*\n(.*?)\n([ \t]*)"""', arguments, re.DOTALL)
+    if multiline:
+        return multiline_literal(multiline.group(1), multiline.group(2))
     value = re.search(r'\bvalue:\s*"((?:[^"\\]|\\.)*)"', arguments)
     return value.group(1) if value else None
 
 
 SWIFT_ESCAPES = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', '"': '"', "'": "'", '\\': '\\'}
-SPECIFIER = re.compile(r'%(?:(\d+)\$)?([-+ #0\'.\d]*(?:hh|h|ll|l|q|L|z|t|j)?[@dDiuUxXoOfFeEgGcCsSpaA%])')
 
 
 def swift_literal_value(literal: str) -> str:
@@ -189,17 +205,6 @@ def swift_literal_value(literal: str) -> str:
     return re.sub(r'\\(u\{([0-9a-fA-F]+)\}|.)',
                   lambda m: chr(int(m.group(2), 16)) if m.group(2) else SWIFT_ESCAPES.get(m.group(1), m.group(0)),
                   literal)
-
-
-def explicit_positions(value: str) -> str:
-    """The value with every format specifier numbered by the argument it reads, so %@ %d reads as %1$@ %2$d."""
-    implicit = iter(range(1, value.count('%') + 2))
-
-    def number(match):
-        if match.group(2) == '%':
-            return match.group(0)
-        return f'%{match.group(1) or next(implicit)}${match.group(2)}'
-    return SPECIFIER.sub(number, value)
 
 # =============================================================================
 # String File Parsing
@@ -263,30 +268,40 @@ def check_key_in_strings(key: str, file_path: str) -> bool:
     strings = parse_strings_file(content)
     return key in strings
 
-def catalog_english_values(key: str, string_files: Dict[str, List[str]]) -> List[str]:
-    """The English value of a key in each String Catalog that has it as a plain string."""
-    values = []
+def catalog_english_localizations(key: str, string_files: Dict[str, List[str]]) -> List[Dict]:
+    """The English localization of a key in each String Catalog that has one."""
+    localizations = []
     for file_path in string_files.get('xcstrings', []):
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 entry = parse_xcstrings(f.read()).get('strings', {}).get(key)
         except (FileNotFoundError, UnicodeDecodeError):
             continue
-        value = (entry or {}).get('localizations', {}).get('en', {}).get('stringUnit', {}).get('value')
-        if value is not None:
-            values.append(value)
-    return values
+        english = (entry or {}).get('localizations', {}).get('en')
+        if english:
+            localizations.append(english)
+    return localizations
+
+
+def matches_english(english: Dict, code_value: str) -> bool:
+    """Whether a catalog's English is the code's: the same text, or for a plural, whose catalog English reads its
+    arguments through variations or substitutions, such as %#@popups@ for %d, the same arguments."""
+    if explicit_positions(english.get('stringUnit', {}).get('value', '')) == explicit_positions(code_value):
+        return True
+    if english.get('variations') or english.get('substitutions'):
+        return localization_arguments(english) == arguments(code_value)
+    return False
 
 
 def has_outdated_english(swift_file: str, key: str, string_files: Dict[str, List[str]]) -> bool:
-    """Whether the String Catalogs have the key as a plain string, but none with the English the code gives."""
+    """Whether the String Catalogs have the key, but none with the English the code gives."""
     with open(swift_file, 'r', encoding='utf-8') as f:
         literal = extract_string_value_for_key(f.read(), key)
-    values = catalog_english_values(key, string_files)
-    if literal is None or not values:
+    localizations = catalog_english_localizations(key, string_files)
+    if literal is None or not localizations:
         return False
-    code_value = explicit_positions(swift_literal_value(literal))
-    return all(explicit_positions(value) != code_value for value in values)
+    code_value = swift_literal_value(literal)
+    return not any(matches_english(english, code_value) for english in localizations)
 
 
 def find_key_in_string_files(key: str, string_files: Dict[str, List[str]]) -> Optional[str]:

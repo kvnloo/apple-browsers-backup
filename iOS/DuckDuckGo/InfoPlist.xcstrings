@@ -1615,7 +1615,7 @@
     },
     "Search Passwords" : {
       "comment" : "(No Comment)",
-      "extractionState" : "migrated",
+      "extractionState" : "manual",
       "localizations" : {
         "bg" : {
           "stringUnit" : {

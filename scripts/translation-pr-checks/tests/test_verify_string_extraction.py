@@ -28,6 +28,16 @@ def catalog(values):
         for key, value in values.items()}})
 
 
+def plural_catalog(values, key, english, specifier):
+    data = json.loads(catalog(values))
+    data['strings'][key] = {'localizations': {'en': {
+        'stringUnit': {'state': 'translated', 'value': english},
+        'substitutions': {'popups': {'argNum': 1, 'formatSpecifier': specifier, 'variations': {'plural': {
+            'one': {'stringUnit': {'state': 'translated', 'value': '%arg pop-up'}},
+            'other': {'stringUnit': {'state': 'translated', 'value': '%arg pop-ups'}}}}}}}}}
+    return json.dumps(data)
+
+
 class VerifyStringExtractionTests(unittest.TestCase):
 
     def setUp(self):
@@ -97,6 +107,49 @@ class VerifyStringExtractionTests(unittest.TestCase):
         result = self.check()
 
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAMultilineValueMatchesTheCatalogThenTheCheckPasses(self):
+        self.commit_base({SOURCE: swift(localized('a', 'A')), CATALOG: catalog({'a': 'A'})})
+        self.write(SOURCE, 'let s = NSLocalizedString("b", value: """\n'
+                           '        Ready to "browse"?\n'
+                           '\n'
+                           '        Visit duckduckgo.com \\\n'
+                           '        today.\n'
+                           '        """, comment: "Share sheet")\n')
+        self.write(CATALOG, catalog({'a': 'A', 'b': 'Ready to "browse"?\n\nVisit duckduckgo.com today.'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAMultilineValueChangesButTheCatalogDoesNotThenTheCheckFails(self):
+        self.commit_base({SOURCE: swift(localized('a', 'A')), CATALOG: catalog({'a': 'A'})})
+        self.write(SOURCE, 'let s = NSLocalizedString("b", value: """\n    New text\n    """, comment: "c")\n')
+        self.write(CATALOG, catalog({'a': 'A', 'b': 'Old text'}))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('Key: b', result.stdout)
+
+    def testWhenAPluralCatalogEntryReadsTheCodesArgumentsThenTheCheckPasses(self):
+        self.commit_base({SOURCE: swift(localized('a', 'A')), CATALOG: catalog({'a': 'A'})})
+        self.write(SOURCE, swift(localized('a', 'A'), localized('popups', 'Blocked %d pop-ups')))
+        self.write(CATALOG, plural_catalog({'a': 'A'}, 'popups', 'Blocked %#@popups@', 'd'))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def testWhenAPluralCatalogEntryReadsOtherArgumentsThenTheCheckFails(self):
+        self.commit_base({SOURCE: swift(localized('a', 'A')), CATALOG: catalog({'a': 'A'})})
+        self.write(SOURCE, swift(localized('a', 'A'), localized('popups', 'Blocked pop-ups on %@')))
+        self.write(CATALOG, plural_catalog({'a': 'A'}, 'popups', 'Blocked %#@popups@', 'd'))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('Key: popups', result.stdout)
 
 
 if __name__ == '__main__':

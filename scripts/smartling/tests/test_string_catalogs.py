@@ -250,6 +250,18 @@ class ImportTests(RepoTestCase):
             'zero': 'Keine anderen Seiten', 'one': '%1$d weitere Seite', 'other': '%1$d weitere Seiten'}))
         self.assertEqual(stats['imported'], 1)
 
+    def test_imports_a_japanese_plural_with_only_its_other_form_and_keeps_the_zero_form(self):
+        self.write(self.PATH, catalog({'x': {'localizations': {
+            'en': plural({'zero': 'No other sites', 'one': '%d other site', 'other': '%d other sites'}),
+            'ja': plural({'zero': '他のサイトはありません', 'other': '他の%dサイト'})}}}))
+        folder = self.downloaded('ja-JP', {'x': {'localizations': {'ja-JP': plural({'other': 'その他%1$dサイト'})}}})
+
+        stats = string_catalogs.import_dir(self.root, folder)
+
+        self.assertEqual(self.read(self.PATH)['strings']['x']['localizations']['ja'],
+                         plural({'zero': '他のサイトはありません', 'other': 'その他%1$dサイト'}))
+        self.assertEqual(stats['imported'], 1)
+
     def test_keeps_the_zero_form_of_a_plural_substitution_the_english_gives(self):
         def localization(text, forms):
             return {'stringUnit': unit(text)['stringUnit'], 'substitutions': {'count': {

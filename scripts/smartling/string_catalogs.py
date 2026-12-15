@@ -221,6 +221,7 @@ PLURAL_FORMS = {
     **{locale: {'one', 'other'} for locale in 'bg da de el en es et fi fr hu it nb nl pt sv tr'.split()},
     **{locale: {'one', 'few', 'other'} for locale in 'cs hr lt ro sk'.split()},
     **{locale: {'one', 'few', 'many', 'other'} for locale in 'pl ru uk'.split()},
+    'ja': {'other'},
     'lv': {'zero', 'one', 'other'},
     'sl': {'one', 'two', 'few', 'other'},
 }
