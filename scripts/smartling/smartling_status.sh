@@ -1,51 +1,99 @@
 #!/bin/bash
-set -euo pipefail
+set -uo pipefail
+CHECKOUT="$PWD" python3 seed-gen/gen.py seed-all | tail -3
+JOB="$1" python3 - <<'PY'
+import asyncio, json, os, sys, time
+from pathlib import Path
+import aiohttp
+sys.path.insert(0, 'scripts/smartling')
+from localization_tool import SmartlingClient, get_credentials
 
-# Smartling Status Check Script
-# Checks the status of a Smartling translation job
-# Generates a status message file for GitHub Actions (default: status_message.txt)
+STAMP = 'ios-' + time.strftime('%m%d-%H%M%S')
+JOB = os.environ["JOB"]
+SEED = Path('seed-all')
+LOCALES = {}
+FILE_TYPES = {'strings': 'ios', 'stringsdict': 'stringsdict'}
 
-JOB_ID="$1"
-PLATFORM="$2"
-# Optional: output message file name (defaults to status_message.txt)
-OUTPUT_FILE="${3:-status_message.txt}"
 
-if [ -z "$JOB_ID" ]; then
-	echo "Error: Job ID is required"
-	echo "Usage: $0 <job-id> <platform>"
-	exit 1
-fi
+def form(fields, path):
+    f = aiohttp.FormData()
+    for k, v in fields.items():
+        f.add_field(k, v)
+    f.add_field('file', path.read_bytes(), filename=path.name)
+    return f
 
-if [ -z "$PLATFORM" ]; then
-	echo "Error: Platform is required"
-	echo "Usage: $0 <job-id> <platform> [message-file]"
-	exit 1
-fi
 
-echo "Checking status for job: $JOB_ID"
-echo "Platform: $PLATFORM"
+async def call(make):
+    for attempt in range(10):
+        try:
+            result = await make()
+            await asyncio.sleep(1)
+            return result
+        except RuntimeError as error:
+            if '429' not in str(error) or attempt == 9:
+                raise
+            await asyncio.sleep(min(60, 5 * 2 ** attempt))
 
-# Capture the loc_tool.sh output
-output=$(./scripts/smartling/loc_tool.sh status --job-id "$JOB_ID" 2>&1) || status_failed=1
 
-echo "$output"
+async def job_progress(c, uris):
+    total, done = 0, {loc: 0 for loc in LOCALES.values()}
+    for uri in uris:
+        st = await call(lambda: c.get_file_status(uri))
+        total += st.get("totalStringCount") or 0
+        for i in st.get("items") or []:
+            if i.get("localeId") in done:
+                done[i["localeId"]] += i.get("completedStringCount") or 0
+    return total, done
 
-if [ "${status_failed:-0}" = "0" ]; then
-	# Extract status and progress from output
-	status=$(echo "$output" | grep -o 'STATUS=[^[:space:]]*' | cut -d= -f2 || echo "UNKNOWN")
-	percent=$(echo "$output" | grep -o 'PERCENT=[^[:space:]]*' | cut -d= -f2 || echo "0")
-	
-	echo "STATUS=$status"
-	echo "PERCENT=$percent"
-	
-	# Generate status message
-	./scripts/smartling/smartling_messages.sh status "$OUTPUT_FILE" "$PLATFORM" "$JOB_ID" "$SMARTLING_PROJECT_ID" "$status" "$percent"
-	echo "✅ Status check complete"
-	exit 0
-else
-	# For status checks, we don't have a specific "failed" message type in smartling_messages.sh
-	# We'll just echo the error but still exit 1 to indicate failure
-	echo "❌ Status check failed"
-	echo "Could not retrieve status for job $JOB_ID"
-	exit 1
-fi
+
+async def main():
+    manifest = json.loads((SEED / 'manifest.json').read_text())
+    async with SmartlingClient(get_credentials(None)) as c:
+        pid = c.creds.project_id
+        for smartling in await call(lambda: c.get_project_locales()):
+            LOCALES[{'no': 'nb'}.get(smartling.split('-')[0], smartling.split('-')[0])] = smartling
+        print("LOCALES", LOCALES)
+        job_files = await call(lambda: c.get_job_files(JOB))
+        print("JOB", JOB, "files", len(job_files))
+        print("BEFORE", await job_progress(c, job_files))
+        uploads = []
+        for e in manifest:
+            folder = SEED / f"{e['n']:02d}-{Path(e['catalog']).stem}"
+            for ext in e['files'].get('en', []):
+                uri = f"pau/seed/{STAMP}/{folder.name}.{ext}"
+                try:
+                    await call(lambda: c._request('POST', f'/files-api/v2/projects/{pid}/file',
+                                     data=form({'fileUri': uri, 'fileType': FILE_TYPES[ext]}, folder / f'en.{ext}')))
+                    uploads.append((e, folder, ext, uri))
+                except RuntimeError as error:
+                    print("UPLOAD FAILED", uri, error)
+        print("UPLOADED", len(uploads))
+        await asyncio.sleep(60)
+        totals = {}
+        for e, folder, ext, uri in uploads:
+            for loc, smartling in LOCALES.items():
+                if ext not in e['files'].get(loc, []):
+                    continue
+                try:
+                    data = await call(lambda: c._request(
+                        'POST', f'/files-api/v2/projects/{pid}/locales/{smartling}/file/import',
+                        data=form({'fileUri': uri, 'fileType': FILE_TYPES[ext],
+                                   'translationState': 'PUBLISHED', 'overwrite': 'false'}, folder / f'{loc}.{ext}')))
+                    r = data.get('response', {}).get('data', {})
+                    errors = r.get('translationImportErrors') or []
+                    t = totals.setdefault(smartling, [0, 0])
+                    t[0] += r.get('stringCount') or 0
+                    t[1] += len(errors)
+                    for err in errors:
+                        print("  error", uri, smartling, json.dumps(err, ensure_ascii=False)[:600])
+                except RuntimeError as error:
+                    print("IMPORT FAILED", uri, smartling, error)
+            print("DONE", uri, flush=True)
+        print("IMPORTED strings/errors per locale", totals)
+        for n in range(4):
+            await asyncio.sleep(30)
+            print("AFTER", n, await job_progress(c, job_files))
+
+asyncio.run(main())
+PY
+echo done > status_message.txt
