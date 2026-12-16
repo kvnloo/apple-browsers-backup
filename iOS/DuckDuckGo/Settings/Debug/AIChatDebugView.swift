@@ -404,7 +404,7 @@ private struct AIChatInputFooterDebugView: View {
             AIChatNewChatHintsSection()
             AIChatTermsOfServiceSection(duckAiNativeStorageHandler: duckAiNativeStorageHandler)
         }
-        .navigationTitle("Native Input Footer Messages")
+        .navigationTitle(Text(verbatim: "Native Input Footer Messages"))
     }
 }
 
@@ -415,7 +415,7 @@ private struct AIChatUsageWarningsDebugView: View {
         List {
             AIChatUsageWarningsSection(duckAiNativeStorageHandler: duckAiNativeStorageHandler)
         }
-        .navigationTitle("Duck.ai Usage Warnings")
+        .navigationTitle(Text(verbatim: "Duck.ai Usage Warnings"))
     }
 }
 
