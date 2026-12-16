@@ -1,14 +1,16 @@
 #!/bin/bash
 set -uo pipefail
+git fetch --quiet origin 7f4e6331fa1f4235bc5b8cf0da794df9e27a2b18 || exit 1
+git checkout FETCH_HEAD -- iOS scripts/smartling/string_catalogs.py || exit 1
+python3 scripts/smartling/string_catalogs.py export --platform iOS --out-dir reupload || exit 1
 JOB="$1" python3 - <<'PY'
-import asyncio, json, os, sys
+import asyncio, os, sys
 from pathlib import Path
 sys.path.insert(0, 'scripts/smartling')
 from localization_tool import SmartlingClient, get_credentials
-import string_catalogs as sc
 
 JOB = os.environ["JOB"]
-LOCALES = {'de-DE': 'de', 'hr-HR': 'hr'}
+EXPORTED = {p.name: p for p in Path('reupload').glob('*.xcstrings')}
 
 
 async def call(make):
@@ -23,42 +25,37 @@ async def call(make):
             await asyncio.sleep(min(60, 5 * 2 ** attempt))
 
 
-def repo_catalog(uri):
-    name = uri.rsplit('/', 1)[-1]
-    path = Path(name.replace('~', '/'))
-    return sc.load(path) if path.exists() else None
+async def report(c, label, uris):
+    progress = await call(lambda: c._request('GET', f'/jobs-api/v3/projects/{c.creds.project_id}/jobs/{JOB}/progress'))
+    data = progress.get('response', {}).get('data') or {}
+    print(f"\n{label} job progress: totalWordCount={data.get('totalWordCount')} percentComplete={data.get('percentComplete')}")
+    for uri in uris:
+        status = await call(lambda: c.get_file_status(uri))
+        items = status.get('items', [])
+        de = next((i for i in items if i['localeId'] == 'de-DE'), {})
+        print(f"  {label} {uri.rsplit('/', 1)[-1]} total={status.get('totalStringCount')} de-DE completed={de.get('completedStringCount')} excluded={de.get('excludedStringCount')}")
 
 
 async def main():
     async with SmartlingClient(get_credentials(None)) as c:
         pid = c.creds.project_id
-        files = await call(lambda: c.get_job_files(JOB))
-        open_hashes = {}
-        for uri in files:
-            status = await call(lambda: c.get_file_status(uri))
-            print("\nFILE", uri.rsplit('/', 1)[-1], "total", status.get('totalStringCount'),
-                  {i['localeId']: i.get('completedStringCount') for i in status.get('items', []) if i['localeId'] in LOCALES})
-            repo = repo_catalog(uri)
-            for smartling, loc in LOCALES.items():
-                downloaded = json.loads(await call(lambda: c.download_file(uri, smartling)))
-                for key, entry in downloaded['strings'].items():
-                    locs = entry.get('localizations', {})
-                    mine = locs.get(smartling) or locs.get(loc)
-                    if mine is not None and sc.is_translated(mine):
-                        continue
-                    repo_loc = repo and repo['strings'].get(key, {}).get('localizations', {}).get(loc)
-                    repo_state = 'missing' if not repo_loc else ('translated' if sc.is_translated(repo_loc) else 'partial')
-                    print("  OPEN", smartling, key, "| smartling:", 'missing' if mine is None else json.dumps(mine, ensure_ascii=False)[:160], "| repo:", repo_state)
-                if repo:
-                    for key, entry in repo['strings'].items():
-                        if entry.get('shouldTranslate') is False or entry.get('extractionState') == 'stale':
-                            continue
-                        rl = entry.get('localizations', {}).get(loc)
-                        if rl is None or not sc.is_translated(rl):
-                            got = downloaded['strings'].get(key, {}).get('localizations', {})
-                            sl = got.get(smartling) or got.get(loc)
-                            if sl is not None and sc.is_translated(sl):
-                                print("  DONE_IN_SMARTLING_NOT_REPO", smartling, key)
+        uris = await call(lambda: c.get_job_files(JOB))
+        print("Job files:", len(uris), "Exported:", len(EXPORTED))
+        await report(c, "BEFORE", uris)
+        for uri in uris:
+            name = uri.rsplit('/', 1)[-1]
+            path = EXPORTED.get(name)
+            if path:
+                result = await call(lambda: c.upload_file(path, uri))
+                print("UPLOADED", name, {k: result.get('data', {}).get(k) for k in ('overWritten', 'stringCount', 'wordCount')})
+            else:
+                await call(lambda: c._request('POST', f'/jobs-api/v3/projects/{pid}/jobs/{JOB}/file/remove', json={'fileUri': uri}))
+                print("REMOVED_FROM_JOB", name)
+        for name in sorted(set(EXPORTED) - {u.rsplit('/', 1)[-1] for u in uris}):
+            print("EXPORTED_NOT_IN_JOB", name)
+        await asyncio.sleep(60)
+        remaining = await call(lambda: c.get_job_files(JOB))
+        await report(c, "AFTER", remaining)
 
 asyncio.run(main())
 PY
