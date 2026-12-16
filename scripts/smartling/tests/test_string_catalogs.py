@@ -371,20 +371,19 @@ class ImportTests(RepoTestCase):
         self.assertEqual(self.read(self.PATH)['strings']['x']['localizations']['ja'], downloaded)
         self.assertEqual(stats['dropped_forms'], 1)
 
-    def test_a_complete_import_fails_rather_than_keep_a_zero_form_marked_for_review(self):
+    def test_a_complete_import_succeeds_and_drops_an_optional_zero_form_marked_for_review(self):
         english = plural({'zero': 'No chats', 'one': '%d chat', 'other': '%d chats'})
         german = plural({'zero': 'Keine Chats', 'one': '%d Chat', 'other': '%d Chats'})
         german['variations']['plural']['zero']['stringUnit']['state'] = 'needs_review'
         self.write(self.PATH, catalog({'chats': {'localizations': {'en': english, 'de': german}}}))
-        folder = self.downloaded('de-DE', {'chats': {'localizations': {'de-DE': plural(
-            {'one': '%1$d Chat', 'other': '%1$d Chats'})}}})
+        downloaded = plural({'one': '%1$d Chat', 'other': '%1$d Chats'})
+        folder = self.downloaded('de-DE', {'chats': {'localizations': {'de-DE': downloaded}}})
 
         with mock.patch.object(string_catalogs, 'repo_root', return_value=self.root), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            string_catalogs.main(['import', '--require-complete', str(folder)])
+            self.assertEqual(string_catalogs.main(['import', '--require-complete', str(folder)]), 0)
 
-        kept = self.read(self.PATH)['strings']['chats']['localizations']['de']['variations']['plural']
-        self.assertNotIn('zero', kept)
+        self.assertEqual(self.read(self.PATH)['strings']['chats']['localizations']['de'], downloaded)
 
     def test_leaves_out_a_kept_zero_form_that_reads_a_hyphenated_substitution_the_translation_no_longer_has(self):
         def localization(text, forms, substitutions=()):
