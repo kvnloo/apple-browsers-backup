@@ -1428,7 +1428,8 @@
             "value" : "-config.rollout.<parent>.<subfeature> true/false"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "-experiment.<flagRawValue> <cohortId>" : {
       "localizations" : {
@@ -1582,7 +1583,8 @@
             "value" : "-experiment.<flagRawValue> <cohortId>"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "-ff.<flagRawValue> true/false" : {
       "localizations" : {
@@ -1736,7 +1738,8 @@
             "value" : "-ff.<flagRawValue> true/false"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "0.0.0.0" : {
 
@@ -1896,7 +1899,8 @@
             "value" : "hesap"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Alert Playground" : {
       "shouldTranslate" : false
@@ -2080,7 +2084,8 @@
             "value" : "Mevcut Ürünler"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Birth Year" : {
       "shouldTranslate" : false
@@ -2237,7 +2242,8 @@
             "value" : "Broker JSON:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Broker: %@" : {
       "localizations" : {
@@ -2391,7 +2397,8 @@
             "value" : "Broker: %@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Brokers" : {
       "localizations" : {
@@ -2545,7 +2552,8 @@
             "value" : "Brokerlar"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "CPM" : {
       "shouldTranslate" : false
@@ -2702,7 +2710,8 @@
             "value" : "ÖZEL HÜCRE İÇERIĞI"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Cancel Snooze" : {
 
@@ -2859,7 +2868,8 @@
             "value" : "Bir kereden fazla iptal uygulanamaz"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Change Tier" : {
       "shouldTranslate" : false
@@ -3022,7 +3032,8 @@
             "value" : "Hesap olup olmadığı kontrol ediliyor..."
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "City" : {
       "shouldTranslate" : false
@@ -3185,7 +3196,8 @@
             "value" : "Cohort:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Cohorts:" : {
       "localizations" : {
@@ -3339,7 +3351,8 @@
             "value" : "Cohorts:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Config Rollout:" : {
       "localizations" : {
@@ -3493,7 +3506,8 @@
             "value" : "Config Rollout:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Confirm" : {
       "localizations" : {
@@ -3647,7 +3661,8 @@
             "value" : "Onayla"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "ContentScope Experiments" : {
       "shouldTranslate" : false
@@ -3804,7 +3819,8 @@
             "value" : "Contextual Session Timer"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Continue opt-out" : {
       "shouldTranslate" : false
@@ -4122,7 +4138,8 @@
             "value" : "Mevcut Abonelikler"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Custom AI Chat URL" : {
       "shouldTranslate" : false
@@ -4279,7 +4296,8 @@
             "value" : "Custom Duration"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Custom Session Timer Duration" : {
       "localizations" : {
@@ -4433,7 +4451,8 @@
             "value" : "Custom Session Timer Duration"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Custom Timer Duration" : {
       "shouldTranslate" : false
@@ -4590,7 +4609,8 @@
             "value" : "Özel URL: %@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Debug" : {
       "localizations" : {
@@ -4744,7 +4764,8 @@
             "value" : "Hata Ayıklama"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Default" : {
       "shouldTranslate" : false
@@ -5109,7 +5130,7 @@
 
     },
     "Enabled" : {
-
+      "shouldTranslate" : false
     },
     "Enables the DuckDuckGo VPN" : {
 
@@ -5266,7 +5287,8 @@
             "value" : "Enrolled"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Enter duration in seconds. Examples: 30, 60, 300" : {
       "localizations" : {
@@ -5420,7 +5442,8 @@
             "value" : "Enter duration in seconds. Examples: 30, 60, 300"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Entry Pill" : {
       "localizations" : {
@@ -5574,7 +5597,8 @@
             "value" : "Giriş Kapsülü"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Experiment Cohort (FeatureFlagger)" : {
       "shouldTranslate" : false
@@ -5731,7 +5755,8 @@
             "value" : "Experiment:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Experiment: %@" : {
       "localizations" : {
@@ -5885,7 +5910,8 @@
             "value" : "Experiment: %@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Export CSV" : {
       "shouldTranslate" : false
@@ -6042,7 +6068,8 @@
             "value" : "Harici Kimlik: %@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Fade in new page" : {
       "shouldTranslate" : false
@@ -6205,7 +6232,8 @@
             "value" : "Feature Flag:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Filter" : {
       "shouldTranslate" : false
@@ -6368,7 +6396,8 @@
             "value" : "Flag: %@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Force Refresh" : {
       "shouldTranslate" : false
@@ -6528,7 +6557,8 @@
             "value" : "Uzantıyı Yükle"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Install from Files..." : {
       "shouldTranslate" : false
@@ -6864,7 +6894,8 @@
             "value" : "Mevcut ürünler yükleniyor..."
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Loading brokers..." : {
       "localizations" : {
@@ -7018,7 +7049,8 @@
             "value" : "Brokerlar yükleniyor..."
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Local" : {
       "shouldTranslate" : false
@@ -7178,7 +7210,8 @@
             "value" : "Maestro Launch Arguments:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Maestro: -experiment.uiTestExperiment control|treatment" : {
       "localizations" : {
@@ -7332,7 +7365,8 @@
             "value" : "Maestro: -experiment.uiTestExperiment control|treatment"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Maestro: -ff.%@ true" : {
       "localizations" : {
@@ -7486,7 +7520,8 @@
             "value" : "Maestro: -ff.%@ true"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Main Button Action" : {
       "shouldTranslate" : false
@@ -7643,7 +7678,8 @@
             "value" : "Mesaj"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Message policy hostname" : {
       "localizations" : {
@@ -7797,7 +7833,8 @@
             "value" : "Mesaj politikası ana bilgisayar adı"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Middle Name" : {
       "shouldTranslate" : false
@@ -7954,7 +7991,8 @@
             "value" : "Min Version:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "New Tab Transition" : {
       "shouldTranslate" : false
@@ -8114,7 +8152,8 @@
             "value" : "Aktif abonelik yok"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "No existing subscription found" : {
       "localizations" : {
@@ -8268,7 +8307,8 @@
             "value" : "Abonelik bulunamadı"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "No experiments defined in contentScopeExperiments" : {
       "localizations" : {
@@ -8422,7 +8462,8 @@
             "value" : "No experiments defined in contentScopeExperiments"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "No extensions installed" : {
       "localizations" : {
@@ -8576,7 +8617,8 @@
             "value" : "Hiçbir uzantı yüklü değil"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "No matches for \"%@\"" : {
       "localizations" : {
@@ -8730,7 +8772,8 @@
             "value" : "\"%@\" için eşleşme bulunamadı"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "No results for \"%@\"" : {
       "shouldTranslate" : false
@@ -8887,7 +8930,8 @@
             "value" : "Sonuç bulunamadı"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "No subscriptions available" : {
       "localizations" : {
@@ -9041,7 +9085,8 @@
             "value" : "Kullanılabilir abonelik yok"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Not Enrolled" : {
       "localizations" : {
@@ -9195,7 +9240,8 @@
             "value" : "Not Enrolled"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "OK" : {
       "localizations" : {
@@ -9349,7 +9395,8 @@
             "value" : "Tamam"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Old keyboard" : {
       "shouldTranslate" : false
@@ -9524,7 +9571,8 @@
             "value" : "Kapsam Dışı Kalınıyor..."
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Passwords" : {
 
@@ -9687,7 +9735,8 @@
             "value" : "Önizlemeler"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Primary / First Action" : {
       "localizations" : {
@@ -9841,7 +9890,8 @@
             "value" : "Birincil / İlk İşlem"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Priming Modal" : {
       "localizations" : {
@@ -9995,7 +10045,8 @@
             "value" : "Ön Bilgilendirme Penceresi"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Privacy Protections" : {
       "localizations" : {
@@ -10303,7 +10354,8 @@
             "value" : "Profil Bilgileri"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Prompt Coordination" : {
       "shouldTranslate" : false
@@ -10469,7 +10521,8 @@
             "value" : "Akrabalar: %@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Reload" : {
       "shouldTranslate" : false
@@ -10635,7 +10688,8 @@
             "value" : "Sıfırla"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Reset App Rating Prompt (Debug Only)" : {
       "shouldTranslate" : false
@@ -10804,7 +10858,8 @@
             "value" : "Kapsül Kapatma Sayısını Sıfırla"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Reset Priming Modal State" : {
       "localizations" : {
@@ -10958,7 +11013,8 @@
             "value" : "Ön Bilgilendirme Penceresi Durumunu Sıfırla"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Reset Prompt Exposure State (Debug Only)" : {
       "shouldTranslate" : false
@@ -11124,7 +11180,8 @@
             "value" : "Reset to Default"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Reset to design defaults" : {
       "shouldTranslate" : false
@@ -11281,7 +11338,8 @@
             "value" : "Sonuçlar"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Resume VPN" : {
 
@@ -11441,7 +11499,8 @@
             "value" : "Rollout:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Rounded corners" : {
       "shouldTranslate" : false
@@ -11601,7 +11660,8 @@
             "value" : "Save"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Save Login Previews" : {
       "shouldTranslate" : false
@@ -11761,7 +11821,8 @@
             "value" : "Taranıyor..."
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Search" : {
 
@@ -11921,7 +11982,8 @@
             "value" : "İkincil / İkinci İşlem"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Seconds" : {
       "shouldTranslate" : false
@@ -12078,7 +12140,8 @@
             "value" : "Özel Yapay Zeka Sohbet URL'si Ayarla"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Shake your device or press ⌃⌘Z in the Simulator to open this screen quickly." : {
       "shouldTranslate" : false
@@ -12268,7 +12331,8 @@
             "value" : "State:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Status" : {
       "localizations" : {
@@ -12422,7 +12486,8 @@
             "value" : "Durum"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Status:" : {
       "localizations" : {
@@ -12576,7 +12641,8 @@
             "value" : "Status:"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "SwiftUI Alert" : {
       "localizations" : {
@@ -12730,7 +12796,8 @@
             "value" : "SwiftUI Uyarısı"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Swipe left on any item below to pin it for quick access." : {
       "shouldTranslate" : false
@@ -12890,7 +12957,8 @@
             "value" : "Title"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Toggle DuckDuckGo VPN from the Control Center Widget" : {
 
@@ -13214,7 +13282,8 @@
             "value" : "UIAlert"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Uninstall All Extensions" : {
       "shouldTranslate" : false
@@ -13389,7 +13458,8 @@
             "value" : "Web Uzantıları mevcut değil"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Welcome Pill" : {
       "shouldTranslate" : false
@@ -13546,7 +13616,8 @@
             "value" : "MEVCUT hesaba eklenecek"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Will create NEW account" : {
       "localizations" : {
@@ -13700,7 +13771,8 @@
             "value" : "YENİ hesap oluşturacak"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "accessibility.label.aiChat.openDuckAI" : {
       "comment" : "Accessibility label for the text half of the iPad Duck.ai chrome chip; tapping opens a new Duck.ai tab. The visible label reads \"Duck.ai\".",
