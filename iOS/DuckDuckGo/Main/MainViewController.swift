@@ -11277,6 +11277,8 @@ extension MainViewController {
     private func customizeFireButton(_ button: BrowserChromeButton, state: MobileCustomization.State) {
         if state.isEnabled && shouldApplyToolbarCustomization {
             button.setImage(mobileCustomization.largeIconForButton(state.currentToolbarButton))
+            // The default Fire slot keeps its toolbar label rather than the Settings picker's wording.
+            button.accessibilityLabel = state.currentToolbarButton == .fire ? UserText.actionForgetAll : state.currentToolbarButton.title
             button.isEnabled = !state.currentToolbarButton.requiresWebPage || hasWebPageContext
             button.menu = UIMenu(children: [
                 UIAction(title: "Customize", image: DesignSystemImages.Glyphs.Size16.options) { [weak self] _ in
@@ -11285,6 +11287,7 @@ extension MainViewController {
             ])
         } else {
             button.setImage(DesignSystemImages.Glyphs.Size24.fireSolid)
+            button.accessibilityLabel = UserText.actionForgetAll
             button.isEnabled = true
             button.menu = nil
         }
