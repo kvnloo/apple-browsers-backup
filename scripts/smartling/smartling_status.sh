@@ -1,25 +1,32 @@
 #!/bin/bash
 set -uo pipefail
-CHECKOUT="$PWD" python3 seed-gen/gen.py seed-all | tail -3
 JOB="$1" python3 - <<'PY'
 import asyncio, json, os, sys, time
-from pathlib import Path
 import aiohttp
 sys.path.insert(0, 'scripts/smartling')
 from localization_tool import SmartlingClient, get_credentials
 
-STAMP = 'ios-' + time.strftime('%m%d-%H%M%S')
 JOB = os.environ["JOB"]
-SEED = Path('seed-all')
-LOCALES = {}
-FILE_TYPES = {'strings': 'ios', 'stringsdict': 'stringsdict'}
+STAMP = 'ios-winback-' + time.strftime('%m%d-%H%M%S')
+CATALOG = 'iOS/DuckDuckGo/UserInterfaceResources/Localizable.xcstrings'
+KEYS = {'win-back.campaign.subscription.settings.menu.subtitle':
+            ['bg', 'el', 'es', 'fi', 'fr', 'hr', 'lt', 'pt', 'ru', 'sl', 'sv', 'tr'],
+        'win-back.campaign.subscription.settings.page.resubscribe.subtitle': ['ru']}
 
 
-def form(fields, path):
+def esc(s):
+    return s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
+
+
+def strings_file(values):
+    return ''.join(f'"{esc(k)}" = "{esc(v)}";\n' for k, v in values.items()).encode()
+
+
+def form(fields, name, content):
     f = aiohttp.FormData()
     for k, v in fields.items():
         f.add_field(k, v)
-    f.add_field('file', path.read_bytes(), filename=path.name)
+    f.add_field('file', content, filename=name)
     return f
 
 
@@ -27,7 +34,7 @@ async def call(make):
     for attempt in range(10):
         try:
             result = await make()
-            await asyncio.sleep(1)
+            await asyncio.sleep(1.2)
             return result
         except RuntimeError as error:
             if '429' not in str(error) or attempt == 9:
@@ -35,64 +42,46 @@ async def call(make):
             await asyncio.sleep(min(60, 5 * 2 ** attempt))
 
 
-async def job_progress(c, uris):
-    total, done = 0, {loc: 0 for loc in LOCALES.values()}
-    for uri in uris:
-        st = await call(lambda: c.get_file_status(uri))
-        total += st.get("totalStringCount") or 0
-        for i in st.get("items") or []:
-            if i.get("localeId") in done:
-                done[i["localeId"]] += i.get("completedStringCount") or 0
-    return total, done
+async def smartling_values(c, uri, smartling):
+    data = json.loads(await call(lambda: c.download_file(uri, smartling)))
+    out = {}
+    for key in KEYS:
+        loc = data['strings'].get(key, {}).get('localizations', {})
+        unit = (loc.get(smartling) or loc.get(smartling.split('-')[0]) or {}).get('stringUnit', {})
+        out[key] = unit.get('value')
+    return out
 
 
 async def main():
-    manifest = json.loads((SEED / 'manifest.json').read_text())
+    catalog = json.load(open(CATALOG))['strings']
     async with SmartlingClient(get_credentials(None)) as c:
         pid = c.creds.project_id
+        locales = {}
         for smartling in await call(lambda: c.get_project_locales()):
-            LOCALES[{'no': 'nb'}.get(smartling.split('-')[0], smartling.split('-')[0])] = smartling
-        print("LOCALES", LOCALES)
-        job_files = await call(lambda: c.get_job_files(JOB))
-        print("JOB", JOB, "files", len(job_files))
-        print("BEFORE", await job_progress(c, job_files))
-        uploads = []
-        for e in manifest:
-            folder = SEED / f"{e['n']:02d}-{Path(e['catalog']).stem}"
-            for ext in e['files'].get('en', []):
-                uri = f"pau/seed/{STAMP}/{folder.name}.{ext}"
-                try:
-                    await call(lambda: c._request('POST', f'/files-api/v2/projects/{pid}/file',
-                                     data=form({'fileUri': uri, 'fileType': FILE_TYPES[ext]}, folder / f'en.{ext}')))
-                    uploads.append((e, folder, ext, uri))
-                except RuntimeError as error:
-                    print("UPLOAD FAILED", uri, error)
-        print("UPLOADED", len(uploads))
-        await asyncio.sleep(60)
-        totals = {}
-        for e, folder, ext, uri in uploads:
-            for loc, smartling in LOCALES.items():
-                if ext not in e['files'].get(loc, []):
-                    continue
-                try:
-                    data = await call(lambda: c._request(
-                        'POST', f'/files-api/v2/projects/{pid}/locales/{smartling}/file/import',
-                        data=form({'fileUri': uri, 'fileType': FILE_TYPES[ext],
-                                   'translationState': 'PUBLISHED', 'overwrite': 'false'}, folder / f'{loc}.{ext}')))
-                    r = data.get('response', {}).get('data', {})
-                    errors = r.get('translationImportErrors') or []
-                    t = totals.setdefault(smartling, [0, 0])
-                    t[0] += r.get('stringCount') or 0
-                    t[1] += len(errors)
-                    for err in errors:
-                        print("  error", uri, smartling, json.dumps(err, ensure_ascii=False)[:600])
-                except RuntimeError as error:
-                    print("IMPORT FAILED", uri, smartling, error)
-            print("DONE", uri, flush=True)
-        print("IMPORTED strings/errors per locale", totals)
-        for n in range(4):
-            await asyncio.sleep(30)
-            print("AFTER", n, await job_progress(c, job_files))
+            locales[{'no': 'nb'}.get(smartling.split('-')[0], smartling.split('-')[0])] = smartling
+        job_uri = next(u for u in await call(lambda: c.get_job_files(JOB)) if u.endswith(CATALOG.replace('/', '~')))
+        english = {k: catalog[k]['localizations']['en']['stringUnit']['value'] for k in KEYS}
+        uri = f"pau/seed/{STAMP}/winback.strings"
+        await call(lambda: c._request('POST', f'/files-api/v2/projects/{pid}/file',
+                                      data=form({'fileUri': uri, 'fileType': 'ios'}, 'en.strings', strings_file(english))))
+        await asyncio.sleep(45)
+        wanted = sorted({l for ls in KEYS.values() for l in ls})
+        for loc in wanted:
+            smartling = locales[loc]
+            values = {k: catalog[k]['localizations'][loc]['stringUnit']['value'] for k, ls in KEYS.items() if loc in ls}
+            print("BEFORE", smartling, json.dumps(await smartling_values(c, job_uri, smartling), ensure_ascii=False))
+            data = await call(lambda: c._request(
+                'POST', f'/files-api/v2/projects/{pid}/locales/{smartling}/file/import',
+                data=form({'fileUri': uri, 'fileType': 'ios', 'translationState': 'PUBLISHED', 'overwrite': 'true'},
+                          f'{loc}.strings', strings_file(values))))
+            r = data.get('response', {}).get('data', {})
+            errors = r.get('translationImportErrors') or []
+            print("IMPORT", smartling, "strings", r.get('stringCount'), "errors", len(errors))
+            for err in errors:
+                print("  error", json.dumps(err, ensure_ascii=False)[:500])
+        await asyncio.sleep(30)
+        for loc in wanted:
+            print("AFTER", locales[loc], json.dumps(await smartling_values(c, job_uri, locales[loc]), ensure_ascii=False))
 
 asyncio.run(main())
 PY
