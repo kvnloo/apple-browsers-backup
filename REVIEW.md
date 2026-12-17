@@ -57,7 +57,18 @@ context of reviews that do not need them.
 `iOS/PixelDefinitions/` or `macOS/PixelDefinitions/`, read `REVIEW-pixels.md` at
 the repository root before reporting.**
 
-## Unit tests
+## Tests
+
+Prefer the lowest level that can reliably catch the regression. For a new or
+changed integration or UI test, ask which failure a smaller test would miss.
+Check that the test exercises the relevant interaction and that its assertions
+would fail if that interaction broke. Watch for mocks that supply the result
+the test is meant to verify.
+
+If a smaller test would catch the same failure, suggest where it belongs and
+which setup it could omit. Keep input combinations close to the code that
+decides them, unless the cases exercise distinct component interactions,
+platform behaviour or user actions.
 
 A new Swift Testing test (`@Test`) must declare a timeout. The framework default
 is 60 minutes, which can outlast the CI workflow itself.

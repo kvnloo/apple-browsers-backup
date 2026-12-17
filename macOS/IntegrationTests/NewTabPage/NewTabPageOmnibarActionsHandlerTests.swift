@@ -37,13 +37,11 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
     private var termsUserDefaults: UserDefaults!
     private var featureFlagger: MockFeatureFlagger!
 
-    private var firedPixels: [String] = []
     private var firedEvents: [PixelKit.Event] = []
 
     @MainActor
     override func setUp() {
         autoreleasepool {
-            firedPixels = []
             firedEvents = []
             featureFlagger = MockFeatureFlagger(featuresStub: ["aiChatNativeTermsOfService": true])
             termsUserDefaults = UserDefaults(suiteName: String(describing: Self.self))
@@ -68,10 +66,7 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
                 ),
                 isShiftPressed: { false },
                 isCommandPressed: { false },
-                firePixel: { [weak self] event in
-                    self?.firedPixels.append(event.name)
-                    self?.firedEvents.append(event)
-                }
+                firePixel: { [weak self] event in self?.firedEvents.append(event) }
             )
             tab = Tab(content: .none)
             window = WindowsManager.openNewWindow(with: tab)!
@@ -80,7 +75,6 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
 
     override func tearDown() {
         autoreleasepool {
-            firedPixels = []
             firedEvents = []
             promptHandler = nil
             windowControllersManager = nil
@@ -300,32 +294,6 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
 
     private var termsStore: DuckAiTermsOfServiceStore {
         DuckAiTermsOfServiceStore(keyValueStore: termsUserDefaults)
-    }
-
-    // MARK: - openAiChat pixels
-
-    @MainActor
-    func testOpenAiChatPinnedMouseFiresCorrectPixel() {
-        handler.openAiChat("chat-1", isPinned: true, trigger: .mouse, target: .sameTab)
-        XCTAssertEqual(firedPixels, ["new-tab-page_aichat_recent_chat_selected_pinned_mouse"])
-    }
-
-    @MainActor
-    func testOpenAiChatPinnedKeyboardFiresCorrectPixel() {
-        handler.openAiChat("chat-1", isPinned: true, trigger: .keyboard, target: .sameTab)
-        XCTAssertEqual(firedPixels, ["new-tab-page_aichat_recent_chat_selected_pinned_keyboard"])
-    }
-
-    @MainActor
-    func testOpenAiChatUnpinnedMouseFiresCorrectPixel() {
-        handler.openAiChat("chat-1", isPinned: false, trigger: .mouse, target: .sameTab)
-        XCTAssertEqual(firedPixels, ["new-tab-page_aichat_recent_chat_selected_mouse"])
-    }
-
-    @MainActor
-    func testOpenAiChatUnpinnedKeyboardFiresCorrectPixel() {
-        handler.openAiChat("chat-1", isPinned: false, trigger: .keyboard, target: .sameTab)
-        XCTAssertEqual(firedPixels, ["new-tab-page_aichat_recent_chat_selected_keyboard"])
     }
 
     // MARK: - viewAllAiChats

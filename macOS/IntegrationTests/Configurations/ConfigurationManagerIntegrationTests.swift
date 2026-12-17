@@ -16,59 +16,65 @@
 //  limitations under the License.
 //
 
-import XCTest
-import Combine
-@_spi(Testing) import Persistence
-import PrivacyConfig
-import PrivacyConfigTestsUtils
+import BrowserServicesKit
 @testable import Configuration
 @testable import DuckDuckGo_Privacy_Browser
+import os.log
+import PrivacyConfig
+import PrivacyConfigTestsUtils
+import XCTest
 
 final class ConfigurationManagerIntegrationTests: XCTestCase {
 
-    var configManager: ConfigurationManager!
-    var customURLProvider: ConfigurationURLProvider!
+    func testTdsAreFetchedFromURLBasedOnPrivacyConfigExperiment() async throws {
+        let embedded = PrivacyConfigTestsUtils.MockEmbeddedDataProvider(data: Data(#"{"features":{}}"#.utf8), etag: "embedded")
+        let privacy = PrivacyConfigurationManager(fetchedETag: nil,
+                                                  fetchedData: nil,
+                                                  embeddedDataProvider: embedded,
+                                                  localProtection: MockDomainsProtectionStore(),
+                                                  internalUserDecider: MockInternalUserDecider())
+        let provider = AppConfigurationURLProvider(privacyConfigurationManager: privacy,
+                                                   featureFlagger: PrivacyConfig.MockFeatureFlagger(resolveCohortStub: TDSExperimentType.Cohort.treatment))
+        let fixture = TrackerDataExperimentFixture(defaultProvider: provider)
+        defer { fixture.tearDown() }
+        let trackerData = PrivacyConfigTestsUtils.MockEmbeddedDataProvider(data: TrackerDataExperimentFixture.trackerData, etag: "bundled")
+        let tracker = TrackerDataManager(etag: nil, data: nil, embeddedDataProvider: trackerData)
 
-    override func setUpWithError() throws {
-        customURLProvider = ConfigurationURLProvider(
-            defaultProvider: AppConfigurationURLProvider(privacyConfigurationManager: MockPrivacyConfigurationManager(), featureFlagger: MockFeatureFlagger()), internalUserDecider: MockInternalUserDecider(), store: MockCustomConfigurationURLStore())
-        let fetcher = ConfigurationFetcher(store: MockConfigurationStoring(), configurationURLProvider: customURLProvider)
-        let privacyFeatures = Application.appDelegate.privacyFeatures
-        configManager = ConfigurationManager(fetcher: fetcher,
-                                             store: MockConfigurationStoring(),
-                                             defaults: MockKeyValueStore(),
-                                             trackerDataManager: privacyFeatures.contentBlocking.trackerDataManager,
-                                             privacyConfigurationManager: privacyFeatures.contentBlocking.privacyConfigurationManager,
-                                             contentBlockingManager: privacyFeatures.contentBlocking.contentBlockingManager,
-                                             httpsUpgrade: privacyFeatures.httpsUpgrade)
+        // A macOS refresh also reconciles the cached HTTPS filter, even on a 304.
+        fixture.store.saveData(Data(#"{"bitCount":8,"errorRate":0.01,"totalEntries":1,"sha256":"sha"}"#.utf8), for: .bloomFilterSpec)
+        fixture.store.saveData(Data([0]), for: .bloomFilterBinary)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let manager = ConfigurationManager(fetcher: fixture.fetcher,
+                                           store: fixture.store,
+                                           defaults: defaults,
+                                           trackerDataManager: tracker,
+                                           privacyConfigurationManager: privacy,
+                                           contentBlockingManager: ContentBlockerRulesManagerMock(),
+                                           httpsUpgrade: HTTPSUpgrade(store: FilterStore(), privacyManager: privacy, logger: .init()))
+        defer { manager.tearDown() }
+
+        await manager.refreshNow()
+        XCTAssertEqual(privacy.fetchedConfigData?.etag, "baseline-config")
+        XCTAssertEqual(tracker.fetchedData?.etag, "baseline-tds")
+
+        // The new privacy config must select the treatment URL in the same refresh.
+        try fixture.provider.setCustomURL(fixture.experimentURL, for: .privacyConfiguration)
+        await manager.refreshNow()
+        XCTAssertEqual(privacy.fetchedConfigData?.etag, "experiment-config")
+        XCTAssertEqual(tracker.fetchedData?.etag, "treatment-tds")
+
+        try fixture.provider.setCustomURL(nil, for: .privacyConfiguration)
+        await manager.refreshNow()
+        XCTAssertEqual(privacy.fetchedConfigData?.etag, "baseline-config")
+        XCTAssertEqual(tracker.fetchedData?.etag, "baseline-tds")
     }
+}
 
-    override func tearDownWithError() throws {
-        configManager = nil
-        customURLProvider = nil
-    }
-
-    // Test temporarily disabled due to failure
-    func testTdsAreFetchedFromURLBasedOnPrivacyConfigExperiment() async {
-        // GIVEN
-        await configManager.refreshNow()
-        let etag = await Application.appDelegate.privacyFeatures.contentBlocking.trackerDataManager.fetchedData?.etag
-        // use test privacyConfiguration link with tds experiments
-        try? customURLProvider.setCustomURL(URL(string: "https://staticcdn.duckduckgo.com/trackerblocking/config/test/macos-config.json"), for: .privacyConfiguration)
-
-        // WHEN
-        await configManager.refreshNow()
-
-        // THEN
-        let newEtag = await Application.appDelegate.privacyFeatures.contentBlocking.trackerDataManager.fetchedData?.etag
-        XCTAssertNotEqual(etag, newEtag)
-        XCTAssertEqual(newEtag, "\"2ce60c57c3d384f986ccbe2c422aac44\"")
-
-        // RESET
-        try? customURLProvider.setCustomURL(nil, for: .privacyConfiguration)
-        await configManager.refreshNow()
-        let resetEtag = await Application.appDelegate.privacyFeatures.contentBlocking.trackerDataManager.fetchedData?.etag
-        XCTAssertNotEqual(newEtag, resetEtag)
-    }
-
+private struct FilterStore: HTTPSUpgradeStore {
+    func loadBloomFilter() -> BloomFilter? { nil }
+    func persistBloomFilter(specification: HTTPSBloomFilterSpecification, data: Data) -> Bool { false }
+    func hasExcludedDomain(_ domain: String) -> Bool { false }
+    func persistExcludedDomains(_ domains: [String]) -> Bool { false }
 }

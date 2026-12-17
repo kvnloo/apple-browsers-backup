@@ -17,51 +17,51 @@
 //  limitations under the License.
 //
 
-import XCTest
-import Core
+import BrowserServicesKit
 @testable import Configuration
 @testable import DuckDuckGo
+@_spi(Testing) import Persistence
 import PrivacyConfig
+import PrivacyConfigTestsUtils
+import XCTest
 
 final class ConfigurationManagerIntegrationTests: XCTestCase {
 
-    var configManager: ConfigurationManager!
-    var customURLProvider: CustomConfigurationURLProviding!
+    func testTdsAreFetchedFromURLBasedOnPrivacyConfigExperiment() async throws {
+        let embedded = PrivacyConfigTestsUtils.MockEmbeddedDataProvider(data: Data(#"{"features":{}}"#.utf8), etag: "embedded")
+        let privacy = PrivacyConfigurationManager(fetchedETag: nil,
+                                                  fetchedData: nil,
+                                                  embeddedDataProvider: embedded,
+                                                  localProtection: MockDomainsProtectionStore(),
+                                                  internalUserDecider: MockInternalUserDecider())
+        // Core and the test bundle each link Configuration. Keep the typed cohort and its cast in the same module instance.
+        let flags = PrivacyConfig.MockFeatureFlagger(resolveCohortStub: TDSExperimentType.Cohort.treatment)
+        let overrider = TrackerDataURLOverrider(privacyConfigurationManager: privacy, featureFlagger: flags)
+        let provider = AppConfigurationURLProvider(trackerDataUrlProvider: overrider)
+        let fixture = TrackerDataExperimentFixture(defaultProvider: provider)
+        defer { fixture.tearDown() }
+        let trackerData = PrivacyConfigTestsUtils.MockEmbeddedDataProvider(data: TrackerDataExperimentFixture.trackerData, etag: "bundled")
+        let tracker = TrackerDataManager(etag: nil, data: nil, embeddedDataProvider: trackerData)
+        let manager = ConfigurationManager(fetcher: fixture.fetcher,
+                                           store: fixture.store,
+                                           defaults: InMemoryKeyValueStore(),
+                                           trackerDataManager: tracker,
+                                           privacyConfigurationManager: privacy)
+        defer { manager.tearDown() }
 
-    override func setUpWithError() throws {
-        let internalUserDecider = MockInternalUserDecider()
-        internalUserDecider.isInternalUser = true
-        customURLProvider = MockCustomURLProvider()
-        let fetcher = ConfigurationFetcher(store: MockConfigurationStoring(), configurationURLProvider: customURLProvider)
-        configManager = ConfigurationManager(fetcher: fetcher)
+        await manager.fetchAndUpdateTrackerBlockingDependencies()
+        XCTAssertEqual(privacy.fetchedConfigData?.etag, "baseline-config")
+        XCTAssertEqual(tracker.fetchedData?.etag, "baseline-tds")
+
+        // The new privacy config must select the treatment URL in the same refresh.
+        try fixture.provider.setCustomURL(fixture.experimentURL, for: .privacyConfiguration)
+        await manager.fetchAndUpdateTrackerBlockingDependencies()
+        XCTAssertEqual(privacy.fetchedConfigData?.etag, "experiment-config")
+        XCTAssertEqual(tracker.fetchedData?.etag, "treatment-tds")
+
+        try fixture.provider.setCustomURL(nil, for: .privacyConfiguration)
+        await manager.fetchAndUpdateTrackerBlockingDependencies()
+        XCTAssertEqual(privacy.fetchedConfigData?.etag, "baseline-config")
+        XCTAssertEqual(tracker.fetchedData?.etag, "baseline-tds")
     }
-
-    override func tearDownWithError() throws {
-        customURLProvider = nil
-        configManager = nil
-    }
-
-    // Test temporarily disabled due to failure
-    func testTdsAreFetchedFromURLBasedOnPrivacyConfigExperiment() async {
-        // GIVEN
-        await configManager.fetchAndUpdateTrackerBlockingDependencies()
-        let etag = ContentBlocking.shared.trackerDataManager.fetchedData?.etag
-        // use test privacyConfiguration link with tds experiments
-        try? customURLProvider.setCustomURL(URL(string: "https://staticcdn.duckduckgo.com/trackerblocking/config/test/macos-config.json"), for: .privacyConfiguration)
-
-        // WHEN
-        await configManager.fetchAndUpdateTrackerBlockingDependencies()
-
-        // THEN
-        let newEtag = ContentBlocking.shared.trackerDataManager.fetchedData?.etag
-        XCTAssertNotEqual(etag, newEtag)
-        XCTAssertEqual(newEtag, "\"5c0f8d8cdcd80e3f26889323dae1dff9\"")
-
-        // RESET
-        try? customURLProvider.setCustomURL(nil, for: .privacyConfiguration)
-        await configManager.fetchAndUpdateTrackerBlockingDependencies()
-        let resetEtag = ContentBlocking.shared.trackerDataManager.fetchedData?.etag
-        XCTAssertNotEqual(newEtag, resetEtag)
-    }
-
 }

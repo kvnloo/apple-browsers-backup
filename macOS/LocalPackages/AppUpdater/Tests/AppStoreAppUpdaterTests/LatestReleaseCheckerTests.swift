@@ -528,31 +528,6 @@ final class LatestReleaseCheckerTests: XCTestCase {
         XCTAssertEqual(releases.available?.isCritical, true)
     }
 
-    func testGetAppStoreReleases_whenAvailableReleaseIsMissing_returnsLatestOnly() async throws {
-        respond(with: """
-        {"latest_appstore_version": {"latest_version": "1.156.0", "build_number": 540, "release_date": "2025-09-11T10:30:00Z", "is_critical": false}}
-        """)
-
-        let releases = try await checker.getAppStoreReleases()
-
-        XCTAssertEqual(releases.latest.latestVersion, "1.156.0")
-        XCTAssertNil(releases.available)
-    }
-
-    func testGetAppStoreReleases_whenAvailableReleaseIsMalformed_stillReturnsLatest() async throws {
-        respond(with: """
-        {
-            "latest_appstore_version": {"latest_version": "1.156.0", "build_number": 540, "release_date": "2025-09-11T10:30:00Z", "is_critical": false},
-            "available_appstore_version": {"latest_version": "1.157.0"}
-        }
-        """)
-
-        let releases = try await checker.getAppStoreReleases()
-
-        XCTAssertEqual(releases.latest.latestVersion, "1.156.0")
-        XCTAssertNil(releases.available)
-    }
-
     private func respond(with json: String, capturingRequest: ((URLRequest) -> Void)? = nil) {
         MockURLProtocol.requestHandler = { request in
             capturingRequest?(request)

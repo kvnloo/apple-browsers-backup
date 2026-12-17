@@ -181,6 +181,7 @@ final class ModalPromptCoordinationManagerIntegrationTests {
         #expect(provider2.didCallDidPresentModal)
         #expect(!provider3.didCallDidPresentModal)
         #expect(cooldownManager.isInCooldownPeriod)
+        #expect(cooldownManager.cooldownInfo.lastPresentationDate == timeTraveller.getDate())
 
         // Simulate second provider does not have a modal to show
         provider2.modalConfigurationToReturn = nil
@@ -239,79 +240,6 @@ final class ModalPromptCoordinationManagerIntegrationTests {
         #expect(!provider1.didCallDidPresentModal)
         #expect(!provider2.didCallDidPresentModal)
         #expect(!presenterMock.didCallPresent)
-    }
-
-    // MARK: - Cooldown Info Integration
-
-    @Test("Check Cooldown Info Reports Correct Dates After Presentation")
-    func whenModalPresentedThenCooldownInfoIsCorrect() {
-        // GIVEN
-        let provider = MockModalPromptProvider()
-        sut = ModalPromptCoordinationManager(
-            providers: [provider],
-            cooldownManager: cooldownManager,
-            onboardingStatusProvider: MockContextualOnboardingStatusProvider(hasSeenOnboarding: true),
-            modalPromptScheduling: schedulerMock,
-            promptExposureReporter: MockPromptExposureReporter()
-        )
-        let presentationTime = timeTraveller.getDate()
-
-        // WHEN
-        presentModalPrompt()
-
-        // THEN
-        let info = cooldownManager.cooldownInfo
-        #expect(info.isInCooldownPeriod)
-        #expect(info.lastPresentationDate == presentationTime)
-        #expect(info.nextPresentationDate == presentationTime.addingTimeInterval(.hours(24)))
-    }
-
-    @Test("Check Cooldown Info Updates After Time Advances")
-    func whenTimeAdvancesThenCooldownInfoReflectsNewState() {
-        // GIVEN
-        let provider = MockModalPromptProvider()
-        sut = ModalPromptCoordinationManager(
-            providers: [provider],
-            cooldownManager: cooldownManager,
-            onboardingStatusProvider: MockContextualOnboardingStatusProvider(hasSeenOnboarding: true),
-            modalPromptScheduling: schedulerMock,
-            promptExposureReporter: MockPromptExposureReporter()
-        )
-        var lastPresentationTime = timeTraveller.getDate()
-        presentModalPrompt()
-
-        // Advance time to 12 hours later (still in cooldown)
-        timeTraveller.advanceBy(.hours(12))
-
-        // WHEN
-        let infoWhileInCooldown = cooldownManager.cooldownInfo
-
-        // THEN
-        #expect(infoWhileInCooldown.isInCooldownPeriod)
-        #expect(infoWhileInCooldown.lastPresentationDate == lastPresentationTime)
-        #expect(infoWhileInCooldown.nextPresentationDate == lastPresentationTime.addingTimeInterval(.hours(24)))
-
-        // Advance time to 24 hours after presentation (cooldown expired)
-        timeTraveller.advanceBy(.hours(12))
-
-        // WHEN
-        let infoAfterCooldownBeforePresentingModalAgain = cooldownManager.cooldownInfo
-
-        // THEN
-        #expect(!infoAfterCooldownBeforePresentingModalAgain.isInCooldownPeriod)
-        #expect(infoAfterCooldownBeforePresentingModalAgain.lastPresentationDate == lastPresentationTime)
-        #expect(infoAfterCooldownBeforePresentingModalAgain.nextPresentationDate == lastPresentationTime.addingTimeInterval(.hours(24)))
-
-        // WHEN
-        lastPresentationTime = timeTraveller.getDate()
-        presentModalPrompt()
-
-        let infoAfterCooldownAfterPresentingModalAgain = cooldownManager.cooldownInfo
-
-        // THEN
-        #expect(infoAfterCooldownAfterPresentingModalAgain.isInCooldownPeriod)
-        #expect(infoAfterCooldownAfterPresentingModalAgain.lastPresentationDate == lastPresentationTime)
-        #expect(infoAfterCooldownAfterPresentingModalAgain.nextPresentationDate == lastPresentationTime.addingTimeInterval(.hours(24)))
     }
 
     // MARK: - Persistence Tests

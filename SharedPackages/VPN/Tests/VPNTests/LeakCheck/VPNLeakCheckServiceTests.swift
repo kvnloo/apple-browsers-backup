@@ -808,6 +808,8 @@ final class VPNLeakCheckServiceTests: XCTestCase {
         let http = MockLeakCheckHTTPClient(ipv4: "1.2.3.4", ipv6Error: URLError(.cannotFindHost))
         let stun = MockLeakCheckSTUNClient(ipv4: "1.2.3.4", ipv6Error: URLError(.cannotFindHost))
         let wideEvent = MockWideEventManager()
+        let completed = expectation(description: "Pending rekey check completes")
+        wideEvent.onCompleteFlow = { completed.fulfill() }
         let config = LeakCheckConfiguration(
             host: "leakcheck.netp.duckduckgo.com",
             httpPort: 80, httpsPort: 443, stunPort: 3478,
@@ -826,12 +828,10 @@ final class VPNLeakCheckServiceTests: XCTestCase {
         )
 
         await service.scheduleCheck(trigger: .rekey)
-        try? await Task.sleep(nanoseconds: 100_000_000)
         await service.scheduleCheck(trigger: .periodic)
-        try? await Task.sleep(nanoseconds: 100_000_000)
         XCTAssertEqual(wideEvent.startedFlows.count, 0, "periodic should not interrupt a pending path-change debounce")
 
-        try? await Task.sleep(nanoseconds: 300_000_000)
+        await fulfillment(of: [completed], timeout: 2)
         XCTAssertEqual(wideEvent.startedFlows.count, 1)
         XCTAssertEqual(wideEvent.lastCompletedData?.trigger, .rekey)
     }

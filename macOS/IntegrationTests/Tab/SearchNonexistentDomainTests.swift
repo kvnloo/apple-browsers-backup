@@ -90,20 +90,27 @@ final class SearchNonexistentDomainTests: XCTestCase {
     // MARK: - Tests
 
     @MainActor
-    func testWhenNonexistentDomainRequested_redirectedToSERP() async throws {
+    func testWhenNonexistentDomainRequested_redirectedToSERPAndSearchRecordedInHistory() async throws {
         let tab = Tab(content: .none, webViewConfiguration: schemeHandler.webViewConfiguration(), privacyFeatures: privacyFeaturesMock)
         window = WindowsManager.openNewWindow(with: tab)!
 
         let url = urls.invalidTLD
         let enteredString = url.absoluteString.dropping(prefix: url.navigationalScheme!.separated())
 
-        let eRedirected = expectation(description: "Redirected to SERP")
+        let searchURL = try XCTUnwrap(URL.makeSearchUrl(from: enteredString))
+        let hostLookup = expectation(description: "Tried the entered host before searching")
+        hostLookup.assertForOverFulfill = false
+        let searchFinished = tab.webViewDidFinishNavigationPublisher
+            .filter { tab.webView.url == searchURL }
+            .timeout(3)
+            .first()
+            .promise()
         self.schemeHandler.middleware = [{ request in
             if request.url!.isDuckDuckGoSearch {
-                XCTAssertEqual(request.url, URL.makeSearchUrl(from: enteredString))
-                eRedirected.fulfill()
+                XCTAssertEqual(request.url, searchURL)
                 return .ok(.html(""))
             } else {
+                if request.url?.host == url.host { hostLookup.fulfill() }
                 return .failure(NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost))
             }
         }]
@@ -114,7 +121,9 @@ final class SearchNonexistentDomainTests: XCTestCase {
         NSApp.swizzled_currentEvent = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: Date().timeIntervalSinceReferenceDate, windowNumber: 0, context: nil, characters: "\n", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(kVK_Return))!
         _=addressBar.control(addressBar, textView: addressBar.currentEditor() as! NSTextView, doCommandBy: #selector(NSResponder.insertNewline))
 
-        await fulfillment(of: [eRedirected], timeout: 3)
+        _ = try await searchFinished.value
+        await fulfillment(of: [hostLookup], timeout: 1)
+        XCTAssertEqual(tab.localHistory.last?.historyEntry?.url, searchURL)
     }
 
     @MainActor

@@ -473,6 +473,18 @@ final class FireDialogViewModel: ObservableObject {
         return isSectionsExpanded || !mode.shouldShowDetailsDisclosure
     }
 
+    var confirmedOptions: FireDialogResult {
+        FireDialogResult(
+            clearingOption: clearingOption,
+            includeHistory: shouldDeleteHistory,
+            includeTabsAndWindows: shouldCloseTabsAndWindows,
+            includeCookiesAndSiteData: includeCookiesAndSiteData,
+            includeChatHistory: includeChatHistory,
+            selectedCookieDomains: selectedCookieDomainsForScope,
+            selectedVisits: historyVisits
+        )
+    }
+
     /// Collapses the "Choose what to delete" sections for all later dialogs, if the user did not
     /// choose the expanded state themselves.
     ///

@@ -1,5 +1,5 @@
 //
-//  VPNRoutingIntegrationTests.swift
+//  VPNRoutingTableResolverScenarioTests.swift
 //
 //  Copyright © 2024 DuckDuckGo. All rights reserved.
 //
@@ -22,12 +22,11 @@ import Network
 import VPNTestUtils
 @testable import VPN
 
-final class VPNRoutingIntegrationTests: XCTestCase {
+final class VPNRoutingTableResolverScenarioTests: XCTestCase {
 
-    // MARK: - Real-World Configuration Tests
+    // MARK: - DNS configurations
 
-    /// Verifies that a typical home network VPN setup with public DNS provides expected security by blocking local access
-    func testStandardHomeNetworkSecurity() {
+    func testCloudflareDNSHostRoutesWhenExcludingLocalNetworks() {
         let dnsServers = [
             DNSServer(address: IPv4Address("1.1.1.1")!), // Cloudflare primary
             DNSServer(address: IPv4Address("1.0.0.1")!)  // Cloudflare secondary
@@ -50,8 +49,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     }
 
-    /// Verifies that split-tunnel mode allows users to access local devices while still protecting internet traffic
-    func testSplitTunnelBalancesSecurityAndLocalAccess() {
+    func testInternalAndPublicDNSHostRoutesWhenIncludingLocalNetworks() {
         let dnsServers = [
             DNSServer(address: IPv4Address("10.1.1.10")!), // Internal/local DNS
             DNSServer(address: IPv4Address("8.8.8.8")!)    // Fallback public DNS
@@ -74,8 +72,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     }
 
-    /// Verifies that maximum security mode on untrusted networks blocks all local access for complete protection
-    func testMaximumSecurityOnUntrustedNetworks() {
+    func testGoogleDNSHostRoutesWhenExcludingLocalNetworks() {
         let dnsServers = [
             DNSServer(address: IPv4Address("8.8.8.8")!),
             DNSServer(address: IPv4Address("8.8.4.4")!)
@@ -98,8 +95,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     }
 
-    /// Verifies that dual-stack DNS configurations with both IPv4 and IPv6 servers work correctly
-    func testDualStackDNSConfigurationsWork() {
+    func testDualStackDNSIncludesBothHostRoutesAndExcludesLoopback() {
         let ipv4DNS = DNSServer(address: IPv4Address("1.1.1.1")!)
         let ipv6DNS = DNSServer(address: IPv6Address("2606:4700:4700::1111")!) // Cloudflare IPv6
 
@@ -117,21 +113,20 @@ final class VPNRoutingIntegrationTests: XCTestCase {
         }
         XCTAssertTrue(isDNSRouted, "Should route IPv4 DNS")
 
-        // Note: IPv6 DNS might not be configured in this test - this is acceptable
+        XCTAssertTrue(includedRoutes.contains { route in
+            route.networkPrefixLength == 128 && route.address.rawValue == ipv6DNS.address.rawValue
+        }, "Should include the IPv6 DNS host route")
 
         let loopbackRange = IPAddressRange(from: "127.0.0.0/8")!
         let isLoopbackExcluded = excludedRoutes.contains { route in
             route == loopbackRange || loopbackRange.hasExactMatch(in: [route])
         }
         XCTAssertTrue(isLoopbackExcluded, "Should exclude loopback")
-        // Note: IPv6 exclusions might be handled differently in the current implementation
-
     }
 
     // MARK: - Edge Case and Boundary Tests
 
-    /// Verifies that VPN routing remains fast and responsive even with unusually complex DNS configurations
-    func testComplexDNSConfigurationsRemainPerformant() {
+    func testResolvingFiftyDNSServersTakesLessThanTwoHundredMilliseconds() {
         let manyDNSServers: [DNSServer] = (1...50).compactMap { i in
             guard let ip = IPv4Address("8.8.8.\(i % 254 + 1)") else { return nil }
             return DNSServer(address: ip)
@@ -157,8 +152,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     }
 
-    /// Verifies that VPN maintains basic connectivity even when DNS servers are not configured
-    func testVPNWorksWithoutDNSConfiguration() {
+    func testEmptyDNSOmitsIPv4HostRoutesAndPreservesExclusions() {
         let resolver = VPNRoutingTableResolver(
             dnsServers: [],
             excludeLocalNetworks: true
@@ -188,8 +182,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     }
 
-    /// Verifies that VPN handles misconfigured DNS settings with duplicate servers without breaking connectivity
-    func testMisconfiguredDNSDoesNotBreakConnectivity() {
+    func testDuplicateDNSServersPreserveBothIPv4HostRoutes() {
         let duplicateDNS = [
             DNSServer(address: IPv4Address("8.8.8.8")!),
             DNSServer(address: IPv4Address("8.8.8.8")!), // Exact duplicate
@@ -219,10 +212,9 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     }
 
-    // MARK: - Routing Table Completeness Tests
+    // MARK: - Route coverage and exclusions
 
-    /// Verifies that no internet traffic can bypass the VPN tunnel - all public traffic is properly routed
-    func testNoInternetTrafficCanBypassVPN() {
+    func testRoutingTableIncludesRepresentativePublicRangesAndExcludesSystemRanges() {
         let resolver = VPNRoutingTableResolver(
             dnsServers: [DNSServer(address: IPv4Address("8.8.8.8")!)],
             excludeLocalNetworks: true
@@ -231,18 +223,14 @@ final class VPNRoutingIntegrationTests: XCTestCase {
         let includedRoutes = resolver.includedRoutes
         let excludedRoutes = resolver.excludedRoutes
 
-        self.assertRoutingTableCompleteness(
+        self.assertRepresentativeRoutes(
             includedRoutes: includedRoutes,
             excludedRoutes: excludedRoutes
         )
 
     }
 
-    /// Verifies that VPN routing tables have clean mathematical separation between included and excluded ranges
-    ///
-    /// - Discussion: While DNS host routes may intentionally override broader exclusions (expected behavior),
-    ///   there should be no unintentional mathematical overlaps between broad inclusion and exclusion ranges.
-    func testRoutingTablesHaveCleanMathematicalSeparation() {
+    func testBroadIPv4InclusionsAndExclusionsDoNotOverlap() {
         let configurations = [
             (excludeLocal: true, description: "excluding local networks"),
             (excludeLocal: false, description: "including local networks")
@@ -271,8 +259,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
         }
     }
 
-    /// Verifies that DNS server routes don't conflict with excluded network ranges
-    func testDNSRoutesDoNotConflictWithExclusions() {
+    func testLocalDNSHostRouteIsIncludedEvenWhenItsSubnetIsExcluded() {
         let dnsServers = [
             DNSServer(address: IPv4Address("192.168.1.1")!),  // Local DNS that might conflict
             DNSServer(address: IPv4Address("8.8.8.8")!)       // Public DNS (should not conflict)
@@ -285,20 +272,14 @@ final class VPNRoutingIntegrationTests: XCTestCase {
         let includedRoutes = resolver.includedRoutes
         let excludedRoutes = resolver.excludedRoutes
 
-        let dnsRoutes = includedRoutes.filter { route in
-            route.networkPrefixLength == 32 && // Host routes
-            dnsServers.contains { dns in dns.address.rawValue == route.address.rawValue }
+        for server in dnsServers {
+            XCTAssertTrue(includedRoutes.contains { route in
+                route.networkPrefixLength == 32 && route.address.rawValue == server.address.rawValue
+            }, "Missing DNS host route for \(server.address)")
         }
-
-        var conflicts: [(dns: IPAddressRange, excluded: IPAddressRange)] = []
-        for dnsRoute in dnsRoutes {
-            for excludedRange in excludedRoutes where excludedRange.contains(dnsRoute) {
-                conflicts.append((dns: dnsRoute, excluded: excludedRange))
-            }
-        }
-
-        // DNS routes should override exclusions, so conflicts are expected but handled
+        XCTAssertTrue(excludedRoutes.contains(IPAddressRange(from: "192.168.0.0/16")!))
     }
+
     // MARK: - IPv6 Address Classification Tests
 
     /// Verifies that well-known IPv6 addresses are correctly routed or excluded based on VPN configuration
@@ -354,11 +335,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     // MARK: - Configuration Change Tests
 
-    /// Verifies that users can switch between security mode and local access mode by toggling network settings
-    ///
-    /// - Discussion: This test validates the core VPN flexibility - users can choose between maximum security
-    ///   (blocking local access) and convenience (allowing local device access) without reconnecting.
-    func testUserCanToggleBetweenSecurityAndConvenienceModes() {
+    func testLocalNetworkSettingChangesLocalRoutesAndPreservesDNSRoute() {
         let dnsServers = [DNSServer(address: IPv4Address("1.1.1.1")!)]
 
         let resolverExcluding = VPNRoutingTableResolver(
@@ -401,12 +378,6 @@ final class VPNRoutingIntegrationTests: XCTestCase {
 
     // MARK: - Helper Methods for Assertions
 
-    /// Validates VPN routing configuration for both security and split-tunnel modes
-    ///
-    /// - Discussion: This function handles the nuanced VPN routing behavior where 10.0.0.0/8 
-    ///   is treated specially. When local networks are excluded for security, most private ranges
-    ///   (172.16.x.x, 192.168.x.x) are blocked, but 10.0.0.0/8 remains unblocked because
-    ///   VPN tunnels commonly use these addresses and blocking them would break the VPN itself.
     private func assertVPNRoutingConfiguration(
         includedRoutes: [IPAddressRange],
         excludedRoutes: [IPAddressRange],
@@ -486,7 +457,7 @@ final class VPNRoutingIntegrationTests: XCTestCase {
         XCTAssertGreaterThan(excludedRoutes.count, 3, "\(testName): Should have proper excluded routes")
     }
 
-    private func assertRoutingTableCompleteness(
+    private func assertRepresentativeRoutes(
         includedRoutes: [IPAddressRange],
         excludedRoutes: [IPAddressRange]
     ) {

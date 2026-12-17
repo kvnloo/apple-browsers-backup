@@ -120,22 +120,6 @@ class SearchNonexistentDomainUITests: UITestCase {
         XCTAssertEqual(addressBarValue, "http://facebok.nonexistent.invalid.domain.com/")
     }
 
-    func testWhenInvalidDomainRedirected_AddressBarHistoryRecordsSearchURL() throws {
-        // Test browser history functionality after invalid domain search redirect
-        let invalidDomain = "nonexistent.invalid"
-        addressBarTextField.typeText(invalidDomain)
-        addressBarTextField.typeKey(.enter, modifierFlags: [])
-
-        // Wait for redirect to search - invalid TLD should trigger search redirect
-        let searchContent = webView.staticTexts.containing(\.value, containing: invalidDomain).firstMatch
-        XCTAssertTrue(searchContent.waitForExistence(timeout: UITests.Timeouts.localTestServer), "Search results should contain the invalid domain")
-
-        // Verify history was recorded - address bar should contain search URL
-        let addressBarValue = app.addressBarValueActivatingIfNeeded() ?? ""
-        XCTAssertTrue(addressBarValue.contains("duckduckgo.com"), "History should record the search redirect")
-        XCTAssertTrue(addressBarValue.contains(invalidDomain), "Search URL should contain the original search term")
-    }
-
     func testWhenValidDomainEntered_NavigatesWithoutSearchRedirect() throws {
         // Test navigation to a valid domain
         let validDomain = "github.com"

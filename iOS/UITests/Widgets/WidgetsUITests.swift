@@ -61,7 +61,11 @@ final class WidgetsUITests: UITestCase {
         tapSearchBar(ofWidgetNamed: customShortcuts)
 
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: timeout), "The widget did not open the app.")
-        site.open(.second, in: app)
+        // The widget must focus the search field without a second tap.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: timeout), "The widget did not start a search.")
+        let page = LocalUITestWebsite.Page.second
+        app.searchEntry.typeText("http://\(site.hostAndPort)\(page.path)\r")
+        app.assertPageContains(page.title)
         app.openTabSwitcher()
         app.assertTabCount(2)
     }

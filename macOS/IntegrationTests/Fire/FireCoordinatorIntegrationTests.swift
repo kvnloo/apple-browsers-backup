@@ -40,15 +40,8 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
     private var fire: FireMock!
     private var mockSettings: InMemoryKeyValueStore!
 
-    // Options returned from the mocked Fire dialog's onConfirm
-    private var dialogConfirmedOptions: FireDialogResult = .init(clearingOption: .allData,
-                                                                 includeHistory: true,
-                                                                 includeTabsAndWindows: false,
-                                                                 includeCookiesAndSiteData: true,
-                                                                 includeChatHistory: false,
-                                                                 selectedCookieDomains: nil,
-                                                                 selectedVisits: nil,
-                                                                 isToday: false)
+    // Override only when simulating a change to the dialog's initial selections.
+    private var dialogConfirmedOptions: FireDialogResult?
 
     override func setUp() {
         super.setUp()
@@ -1895,15 +1888,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentTab,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -1962,15 +1946,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentTab,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2027,15 +2002,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentTab,
-                                       includeHistory: false,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2087,15 +2053,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentTab,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: false,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2146,15 +2103,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedFireproofed: [],
             expectedSelected: Set()
         )
-
-        dialogConfirmedOptions = .init(clearingOption: .currentTab,
-                                       includeHistory: false,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: false,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
 
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
@@ -2214,15 +2162,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentWindow,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2281,15 +2220,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentWindow,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2346,15 +2276,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentWindow,
-                                       includeHistory: false,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2406,15 +2327,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: Set()
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .currentWindow,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: false,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2465,15 +2377,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedFireproofed: [],
             expectedSelected: Set()
         )
-
-        dialogConfirmedOptions = .init(clearingOption: .currentWindow,
-                                       includeHistory: false,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: false,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
 
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
@@ -2535,15 +2438,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedHistoryVisits: expectedVisits
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .allData,
-                                       includeHistory: false,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: false,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2599,15 +2493,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedHistoryVisits: expectedVisits
         )
 
-        dialogConfirmedOptions = .init(clearingOption: .allData,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: false,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
-
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
             XCTFail("Expected .burn response, got \(response)")
@@ -2662,15 +2547,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: allCookieDomains(except: fireproofDomains).indices,
             expectedHistoryVisits: expectedVisits
         )
-
-        dialogConfirmedOptions = .init(clearingOption: .allData,
-                                       includeHistory: false,
-                                       includeTabsAndWindows: false,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false,
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
 
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
@@ -2728,15 +2604,6 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
             expectedSelected: allCookieDomains(except: fireproofDomains).indices,
             expectedHistoryVisits: expectedVisits
         )
-
-        dialogConfirmedOptions = .init(clearingOption: .allData,
-                                       includeHistory: true,
-                                       includeTabsAndWindows: true,
-                                       includeCookiesAndSiteData: true,
-                                       includeChatHistory: false, // Note: depends on shouldShowChatHistoryToggle
-                                       selectedCookieDomains: nil,
-                                       selectedVisits: nil,
-                                       isToday: false)
 
         let response = await coordinator.presentFireDialog(mode: .fireButton, in: window, settings: settings)
         guard case .burn(let opts?) = response else {
@@ -3329,14 +3196,13 @@ final class FireCoordinatorIntegrationTests: XCTestCase {
                         XCTAssertEqual(config.viewModel.historyVisits ?? [], expected.expectedHistoryVisits ?? [], "historyVisits", file: expected.file, line: expected.line + 15)
                     }
 
-                    var dialogConfirmedOptions = self.dialogConfirmedOptions
-                    if dialogConfirmedOptions.selectedVisits == nil {
-                        dialogConfirmedOptions.selectedVisits = config.viewModel.historyVisits
+                    if var options = self.dialogConfirmedOptions {
+                        options.selectedVisits = options.selectedVisits ?? config.viewModel.historyVisits
+                        options.selectedCookieDomains = options.selectedCookieDomains ?? config.viewModel.selectedCookieDomainsForScope
+                        config.onConfirm(.burn(options: options))
+                    } else {
+                        config.onConfirm(.burn(options: config.viewModel.confirmedOptions))
                     }
-                    if dialogConfirmedOptions.selectedCookieDomains == nil {
-                        dialogConfirmedOptions.selectedCookieDomains = config.viewModel.selectedCookieDomainsForScope
-                    }
-                    config.onConfirm(.burn(options: dialogConfirmedOptions))
                     completion?()
                 }
             }

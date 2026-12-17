@@ -1002,15 +1002,7 @@ struct FireDialogView: ModalView {
                 .keyboardShortcut(.cancelAction)
 
                 Button {
-                    let result = FireDialogResult(
-                        clearingOption: viewModel.clearingOption,
-                        includeHistory: viewModel.shouldDeleteHistory,
-                        includeTabsAndWindows: viewModel.shouldCloseTabsAndWindows,
-                        includeCookiesAndSiteData: viewModel.includeCookiesAndSiteData,
-                        includeChatHistory: viewModel.includeChatHistory,
-                        selectedCookieDomains: viewModel.selectedCookieDomainsForScope,
-                        selectedVisits: viewModel.historyVisits
-                    )
+                    let result = viewModel.confirmedOptions
                     viewModel.didConfirmDataClearing()
                     onConfirm?(.burn(options: result))
                     dismiss()

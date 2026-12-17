@@ -51,9 +51,4 @@ final class RouteMatchingTests: XCTestCase {
         server.addRoute("/b", method: .POST) { _ in .text("B") }
         server.addRoute("/c", method: .DELETE) { _ in .empty() }
     }
-
-    func testWhenSamePathDifferentMethodsThenBothAreRegistered() {
-        server.addRoute("/resource", method: .GET) { _ in .text("get") }
-        server.addRoute("/resource", method: .POST) { _ in .text("post") }
-    }
 }

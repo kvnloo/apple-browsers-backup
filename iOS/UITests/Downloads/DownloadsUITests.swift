@@ -110,6 +110,10 @@ final class DownloadsUITests: UITestCase {
     func testWhenMultipleEventCalendarFileIsOpenedThenQuickLookAppears() throws {
         try openPreviewFixture(.calendarMultiple)
 
+        if #available(iOS 17, *) {
+            let message = app.staticTexts["Multiple events aren't supported. Try opening the downloaded file instead."]
+            XCTAssertTrue(message.waitForExistence(timeout: timeout))
+        }
         XCTAssertTrue(quickLookDoneButton.waitForExistence(timeout: 10), "Quick Look did not open for multiple events.")
     }
 
@@ -124,6 +128,10 @@ final class DownloadsUITests: UITestCase {
     func testWhenCalendarFileHasUnrecognizedTimezoneThenQuickLookAppears() throws {
         try openPreviewFixture(.calendarUnrecognizedTimezone)
 
+        if #available(iOS 17, *) {
+            let message = app.staticTexts["Unsupported time zone. Try opening the downloaded file instead."]
+            XCTAssertTrue(message.waitForExistence(timeout: timeout))
+        }
         XCTAssertTrue(quickLookDoneButton.waitForExistence(timeout: 10), "Quick Look did not open for an unrecognized time zone.")
     }
 

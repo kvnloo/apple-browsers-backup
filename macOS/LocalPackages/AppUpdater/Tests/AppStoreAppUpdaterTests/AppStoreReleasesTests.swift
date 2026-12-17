@@ -30,6 +30,23 @@ struct AppStoreReleasesTests {
     private let availableReleaseDate = Date(timeIntervalSince1970: 1_793_207_100)
 
     @available(iOS 16, macOS 13, *)
+    @Test("Missing or malformed available release preserves the latest release", .timeLimit(.minutes(1)), arguments: [
+        #"{"latest_appstore_version": {"latest_version": "1.156.0", "build_number": 540, "release_date": "2025-09-11T10:30:00Z", "is_critical": false}}"#,
+        """
+        {
+            "latest_appstore_version": {"latest_version": "1.156.0", "build_number": 540, "release_date": "2025-09-11T10:30:00Z", "is_critical": false},
+            "available_appstore_version": {"latest_version": "1.157.0"}
+        }
+        """
+    ])
+    func decodesLatestWithoutValidAvailableRelease(json: String) throws {
+        let releases = try JSONDecoder().decode(AppStoreReleases.self, from: Data(json.utf8))
+
+        #expect(releases.latest.latestVersion == "1.156.0")
+        #expect(releases.available == nil)
+    }
+
+    @available(iOS 16, macOS 13, *)
     @Test("Offers the available release only once the delay has passed since its release date", .timeLimit(.minutes(1)), arguments: [
         (TimeInterval.hours(24) - 1, "1.156.0"),
         (.hours(24), "1.157.0")

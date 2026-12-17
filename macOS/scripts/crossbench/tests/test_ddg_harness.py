@@ -689,6 +689,8 @@ class DDGHarnessTests(unittest.TestCase):
             [("apple.com", "infra_error"), ("example.com", "measured")],
         )
 
+
+class DDGHarnessSourceTests(unittest.TestCase):
     def test_screenshots_are_opt_in_and_never_fail_the_run(self):
         """A tiny LCP candidate and an unpainted page produce the same number."""
         harness = SCRIPT.read_text(encoding="utf-8")

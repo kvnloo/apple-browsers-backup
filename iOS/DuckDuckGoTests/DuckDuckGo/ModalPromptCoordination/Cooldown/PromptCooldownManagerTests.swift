@@ -200,6 +200,38 @@ final class PromptCooldownManagerTests {
         #expect(sut.isInCooldownPeriod)
     }
 
+    @available(iOS 16, macOS 13, *)
+    @Test("Cooldown dates stay fixed until the next presentation", .timeLimit(.minutes(1)))
+    func cooldownDatesAcrossPresentations() {
+        let clock = TimeTraveller(date: currentDate)
+        cooldownIntervalProviderMock.cooldownInterval = 24
+        let manager = PromptCooldownManager(
+            presentationStore: cooldownStoreMock,
+            cooldownIntervalProvider: cooldownIntervalProviderMock,
+            dateProvider: clock.getDate
+        )
+        let expiry = currentDate.addingTimeInterval(.hours(24))
+
+        manager.recordLastPromptPresentationTimestamp()
+        #expect(manager.cooldownInfo.lastPresentationDate == currentDate)
+        #expect(manager.cooldownInfo.nextPresentationDate == expiry)
+
+        clock.advanceBy(.hours(12))
+        #expect(manager.cooldownInfo.isInCooldownPeriod)
+        #expect(manager.cooldownInfo.lastPresentationDate == currentDate)
+        #expect(manager.cooldownInfo.nextPresentationDate == expiry)
+
+        clock.advanceBy(.hours(12))
+        #expect(!manager.cooldownInfo.isInCooldownPeriod)
+        #expect(manager.cooldownInfo.lastPresentationDate == currentDate)
+        #expect(manager.cooldownInfo.nextPresentationDate == expiry)
+
+        manager.recordLastPromptPresentationTimestamp()
+        #expect(manager.cooldownInfo.isInCooldownPeriod)
+        #expect(manager.cooldownInfo.lastPresentationDate == expiry)
+        #expect(manager.cooldownInfo.nextPresentationDate == expiry.addingTimeInterval(.hours(24)))
+    }
+
     // MARK: - Edge Cases
 
     @Test("Check Cooldown With Zero Hour Interval")

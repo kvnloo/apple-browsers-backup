@@ -17,6 +17,7 @@
 //
 
 import AppKit
+import Common
 import History
 @_spi(Testing) import Persistence
 import PixelKit
@@ -29,6 +30,7 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
 
     private var historyCoordinator: HistoryCoordinatingMock!
     private var aiChatDeleter: MockAIChatDeleterForHandler!
+    private var standardPixels: [String] = []
     private var firedPixels: [String]!
     private var windowControllersManager: WindowControllersManagerMock!
 
@@ -43,6 +45,7 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
     override func tearDown() {
         historyCoordinator = nil
         aiChatDeleter = nil
+        standardPixels.removeAll()
         firedPixels = nil
         windowControllersManager = nil
         super.tearDown()
@@ -59,6 +62,7 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
                 featureFlagger: MockFeatureFlagger(),
                 store: DuckAiTermsOfServiceStore(keyValueStore: MockKeyValueStore(), notificationCenter: NotificationCenter())
             ),
+            firePixel: { [weak self] event in self?.standardPixels.append(event.name) },
             fireDailyCountPixel: fireDailyCountPixel ?? { [weak self] event in self?.firedPixels.append(event.name) },
             presentDeleteConfirmation: { _, _ in confirmResult }
         )
@@ -77,16 +81,39 @@ final class NewTabPageOmnibarActionsHandlerTests: XCTestCase {
         XCTAssertEqual(NewTabPageOmnibarActionsHandler.searchBoxURL(for: "duckduckgo")?.absoluteString, "https://duckduckgo.com/?q=duckduckgo")
     }
 
+    // MARK: - openAiChat pixels
+
+    func testOpenAiChatPinnedMouseFiresCorrectPixel() {
+        makeSUT().openAiChat("chat-1", isPinned: true, trigger: .mouse, target: .sameTab)
+        XCTAssertEqual(standardPixels, ["new-tab-page_aichat_recent_chat_selected_pinned_mouse"])
+    }
+
+    func testOpenAiChatPinnedKeyboardFiresCorrectPixel() {
+        makeSUT().openAiChat("chat-1", isPinned: true, trigger: .keyboard, target: .sameTab)
+        XCTAssertEqual(standardPixels, ["new-tab-page_aichat_recent_chat_selected_pinned_keyboard"])
+    }
+
+    func testOpenAiChatUnpinnedMouseFiresCorrectPixel() {
+        makeSUT().openAiChat("chat-1", isPinned: false, trigger: .mouse, target: .sameTab)
+        XCTAssertEqual(standardPixels, ["new-tab-page_aichat_recent_chat_selected_mouse"])
+    }
+
+    func testOpenAiChatUnpinnedKeyboardFiresCorrectPixel() {
+        makeSUT().openAiChat("chat-1", isPinned: false, trigger: .keyboard, target: .sameTab)
+        XCTAssertEqual(standardPixels, ["new-tab-page_aichat_recent_chat_selected_keyboard"])
+    }
+
     // MARK: - viewAllAiChats
 
     func testViewAllAiChatsOpensDuckAIWithSidebarVisible() {
         let sut = makeSUT()
+        let expectedURL = AIChatRemoteSettings().aiChatURL.addingOrReplacing(URLQueryItem(name: "sidebar", value: "open"))
 
         sut.viewAllAiChats(target: .sameTab)
 
         XCTAssertEqual(windowControllersManager.openAIChatCalls, [
             .init(
-                url: URL(string: "https://duck.ai?sidebar=open")!,
+                url: expectedURL,
                 behavior: .currentTab,
                 hasPrompt: false
             )

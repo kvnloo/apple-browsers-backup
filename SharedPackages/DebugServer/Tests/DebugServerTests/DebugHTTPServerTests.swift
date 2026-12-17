@@ -147,9 +147,10 @@ final class DebugHTTPServerTests: XCTestCase {
         XCTAssertEqual(responseBody, "<h1>Hello</h1>")
     }
 
-    func testWhenPOSTWithBodyThenHandlerReceivesBody() async throws {
+    func testWhenGETAndPOSTShareAPathThenEachUsesItsOwnHandler() async throws {
         server = DebugHTTPServer(port: 0)
 
+        server.addRoute("/echo", method: .GET) { _ in .text("ready") }
         server.addRoute("/echo", method: .POST) { request in
             .text(request.body.flatMap { String(data: $0, encoding: .utf8) } ?? "")
         }
@@ -161,6 +162,9 @@ final class DebugHTTPServerTests: XCTestCase {
 
         try server.start()
         await fulfillment(of: [started], timeout: 5)
+
+        let getResponse = try await performRequest(path: "/echo")
+        XCTAssertEqual(getResponse, "ready")
 
         let body = "test-body"
         let receivedBody = try await performRequest(path: "/echo", method: "POST", body: body)

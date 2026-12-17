@@ -17,14 +17,12 @@
 //
 
 import XCTest
-import Combine
 @testable import DuckDuckGo_Privacy_Browser
 
 final class PinnedTabsManagerProviderTests: XCTestCase {
 
     private var provider: PinnedTabsManagerProvider!
     private var tabsPreferences: TabsPreferences!
-    private var cancellables: Set<AnyCancellable> = []
 
     @MainActor
     override func setUp() {
@@ -48,41 +46,12 @@ final class PinnedTabsManagerProviderTests: XCTestCase {
             clearSharedPinnedTabs()
             provider = nil
             tabsPreferences = nil
-            cancellables.removeAll()
 
             WindowsManager.closeWindows()
             for controller in Application.appDelegate.windowControllersManager.mainWindowControllers {
                 Application.appDelegate.windowControllersManager.unregister(controller)
             }
         }
-    }
-
-    func test_providerReturnsSameModeAsTabsPreferences() {
-        XCTAssertTrue(provider.pinnedTabsMode == tabsPreferences.pinnedTabsMode)
-    }
-
-    func test_WhenSettingChanged_ThenPublisherEmitsValue() {
-        let expectation = expectation(description: "Publisher emits value")
-        provider.settingChangedPublisher
-            .sink { _ in
-            expectation.fulfill()
-        }.store(in: &cancellables)
-
-        tabsPreferences.pinnedTabsMode = .separate
-
-        wait(for: [expectation], timeout: 1.0)
-    }
-
-    @MainActor
-    func test_WhenNoTabsExist_ThenArePinnedTabsEmptyReturnsTrueForShared() {
-        tabsPreferences.pinnedTabsMode = .shared
-        XCTAssertTrue(provider.arePinnedTabsEmpty)
-    }
-
-    @MainActor
-    func test_WhenNoTabsExist_ThenArePinnedTabsEmptyReturnsTrueForSeparate() {
-        tabsPreferences.pinnedTabsMode = .separate
-        XCTAssertTrue(provider.arePinnedTabsEmpty)
     }
 
     @MainActor
@@ -103,29 +72,6 @@ final class PinnedTabsManagerProviderTests: XCTestCase {
         tabCollectionViewModel.pinnedTabsManager!.pinTab(Tab(content: .none), from: nil)
 
         XCTAssertFalse(provider.arePinnedTabsEmpty)
-    }
-
-    @MainActor
-    func test_WhenGettingNewPinnedTabsManagerInSharedModeWithoutMigration_ThenReturnsSharedManager() {
-        tabsPreferences.pinnedTabsMode = .shared
-        let tabCollectionViewModel = TabCollectionViewModel(tabCollection: TabCollection(), pinnedTabsManagerProvider: provider)
-
-        let manager = provider.getNewPinnedTabsManager(shouldMigrate: false, tabCollectionViewModel: tabCollectionViewModel)
-
-        XCTAssertNotNil(manager)
-        XCTAssert(manager === Application.appDelegate.pinnedTabsManager)
-    }
-
-    @MainActor
-    func test_WhenGettingNewPinnedTabsManagerInSeparateModeWithoutMigration_ThenReturnsNewInstance() {
-        tabsPreferences.pinnedTabsMode = .separate
-        let tabCollectionViewModel = TabCollectionViewModel(tabCollection: TabCollection(), pinnedTabsManagerProvider: provider)
-
-        let manager = provider.getNewPinnedTabsManager(shouldMigrate: false, tabCollectionViewModel: tabCollectionViewModel)
-
-        XCTAssertNotNil(manager)
-        XCTAssert(manager !== Application.appDelegate.pinnedTabsManager)
-        XCTAssertFalse(provider.currentPinnedTabManagers.contains { $0 === manager })
     }
 
     @MainActor

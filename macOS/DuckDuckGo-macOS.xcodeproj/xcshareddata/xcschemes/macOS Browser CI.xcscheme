@@ -197,9 +197,6 @@
             </BuildableReference>
             <SkippedTests>
                <Test
-                  Identifier = "ConfigurationManagerIntegrationTests/testTdsAreFetchedFromURLBasedOnPrivacyConfigExperiment()">
-               </Test>
-               <Test
                   Identifier = "CoreDataEncryptionTests/testSavingIncorrectValueTypes()">
                </Test>
                <Test

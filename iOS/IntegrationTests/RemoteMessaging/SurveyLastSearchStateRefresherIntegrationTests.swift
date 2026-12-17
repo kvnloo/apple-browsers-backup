@@ -20,7 +20,6 @@
 import Testing
 import Foundation
 import BrowserServicesKit
-import RemoteMessaging
 import BrowserServicesKitTestsUtils
 @testable import DuckDuckGo
 
@@ -31,15 +30,13 @@ struct SurveyUsageStateRefresherIntegrationTests {
     @Test("Check Refresher Correctly Uses Survey URL Builder", .timeLimit(.minutes(1)))
     func refreshUsageStatesUsesSurveyURLBuilder() throws {
         // GIVEN
-        let testDate = Date(timeIntervalSince1970: 1760054400) // 10 October 2025 12:00:00 AM GMT
-        let mockProvider = MockAutofillUsageProvider(searchDauDate: testDate)
+        let mockProvider = MockAutofillUsageProvider(searchDauDate: Date())
         let mockFeatureDiscovery = MockFeatureDiscovery()
-        mockFeatureDiscovery.setDaysSinceLastUsedValue(0, for: .aiChat)
+        mockFeatureDiscovery.setDaysSinceLastUsedValue(3, for: .aiChat)
 
         let sut = RemoteMessagingSurveyUsageStateRefresher(
             searchDauDateProvider: mockProvider,
-            featureDiscovery: mockFeatureDiscovery,
-            refreshSurveyUsageStatesFunction: DefaultRemoteMessagingSurveyURLBuilder.refreshSurveyUsageStates
+            featureDiscovery: mockFeatureDiscovery
         )
         let testPath = "https://survey.example.com?last_search_state=1760054400&last_duck_ai_usage=1760054400"
 
@@ -47,10 +44,11 @@ struct SurveyUsageStateRefresherIntegrationTests {
         let result = sut.refreshSurveyUsageStates(forURLPath: testPath)
 
         // THEN
-        let queryItems = try #require(URLComponents(string: result)?.queryItems)
-        #expect(result.contains("survey.example.com"))
-        #expect(queryItems.first(where: { $0.name == "last_search_state" })?.value != "1760054400")
-        #expect(queryItems.first(where: { $0.name == "last_duck_ai_usage" })?.value == "day")
+        let components = try #require(URLComponents(string: result))
+        #expect(components.host == "survey.example.com")
+        let queryItems = try #require(components.queryItems)
+        #expect(queryItems.first(where: { $0.name == "last_search_state" })?.value == "day")
+        #expect(queryItems.first(where: { $0.name == "last_duck_ai_usage" })?.value == "week")
     }
 
 }
