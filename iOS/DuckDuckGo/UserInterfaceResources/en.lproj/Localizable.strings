@@ -328,6 +328,18 @@
 /* Error message displayed when the user tries to upload an unsupported file type and we know which type is accepted. Parameter is a single accepted type. E.g. This file type is not supported, please attach a PDF. */
 "aichat.attachment.unsupported.file.type.single" = "This file type is not supported, please attach a %@.";
 
+/* Subtitle under a model in the Duck.ai model picker, which is disabled because it can't read several kinds of attachments added to the prompt, e.g. PDFs and images */
+"aichat.attachment.unsupported.model.attachments" = "Attachments not supported";
+
+/* Subtitle under a model in the Duck.ai model picker, which is disabled because it can't read the files added to the prompt */
+"aichat.attachment.unsupported.model.files" = "Files not supported";
+
+/* Subtitle under a model in the Duck.ai model picker, which is disabled because it can't read the images added to the prompt */
+"aichat.attachment.unsupported.model.images" = "Images not supported";
+
+/* Subtitle under a model in the Duck.ai model picker, which is disabled because it can't read the PDFs added to the prompt */
+"aichat.attachment.unsupported.model.pdfs" = "PDFs not supported";
+
 /* accessibility label for closing the tab attachment picker without applying changes */
 "aichat.choose-tabs.close.accessibility-label" = "Close";
 
