@@ -555,6 +555,7 @@ class MainViewController: UIViewController {
     }()
 
     var pendingTabSwitcherMultiSelection: (mode: BrowsingMode, tabIDs: Set<TabUID>)?
+    private(set) var isTabSwitcherPresentationPending = false
 
     weak var tabSwitcherController: TabSwitcherViewController? {
         didSet {
@@ -9978,6 +9979,7 @@ extension MainViewController: TabSwitcherButtonDelegate {
     }
 
     func showTabSwitcher(preparedForSwipe: TabSwitcherViewController? = nil) {
+        guard !isTabSwitcherPresentationPending else { return }
         if !tabManager.currentTabsModel.allowsEmpty
             && tabManager.current(createIfNeeded: true) == nil {
             fatalError("Unable to get current tab")
@@ -9996,9 +9998,12 @@ extension MainViewController: TabSwitcherButtonDelegate {
             presentTabSwitcher(preparedForSwipe)
             return
         }
+        // A swipe must not start while the button is waiting for WebKit or the switcher.
+        isTabSwitcherPresentationPending = true
         updatePreviewForCurrentTab(reportingSnapshotTimeout: true) {
             ViewHighlighter.hideAll()
             Task { @MainActor in
+                defer { self.isTabSwitcherPresentationPending = false }
                 await self.segueToTabSwitcher()
             }
         }
@@ -10008,6 +10013,12 @@ extension MainViewController: TabSwitcherButtonDelegate {
 // MARK: - UIGestureRecognizerDelegate
 
 extension MainViewController: UIGestureRecognizerDelegate {
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        gestureRecognizer is TabSwitcherSwipeUpGestureRecognizer
+            && other === viewCoordinator.navigationBarCollectionView?.panGestureRecognizer
+            && canBeginTabSwitcherSwipeUp
+    }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer is TabSwitcherSwipeUpGestureRecognizer || otherGestureRecognizer is TabSwitcherSwipeUpGestureRecognizer {
@@ -10022,7 +10033,8 @@ extension MainViewController: UIGestureRecognizerDelegate {
             return shouldBeginUnifiedInputSwipeTabsPan(pan)
         }
         if let pan = gestureRecognizer as? TabSwitcherSwipeUpGestureRecognizer {
-            return shouldBeginTabSwitcherSwipeUp(pan)
+            return canBeginTabSwitcherSwipeUp && TabSwitcherSwipeUpGeometry.shouldBegin(
+                velocity: pan.velocity(in: pan.view), translation: pan.translation(in: pan.view))
         }
         return true
     }
