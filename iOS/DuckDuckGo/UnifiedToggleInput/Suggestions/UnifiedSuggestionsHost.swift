@@ -340,9 +340,10 @@ final class UnifiedSuggestionsHost {
         }
     }
 
-    /// Fire tabs render the fire empty state instead of the Dax logo for the empty (`.logo`) state.
     func setIsFireTab(_ value: Bool) {
         viewModel.setFireTab(value)
+        // Fire covers the favorites grid without changing the resolved content.
+        updateFavoritesViewport(for: viewModel.content)
     }
 
     /// iPhone landscape suppresses the empty state (no room) — matches the unfocused NTP.
@@ -486,7 +487,7 @@ final class UnifiedSuggestionsHost {
     }
 
     private func updateFavoritesViewport(for content: UnifiedSuggestionsContentKind) {
-        let fillsViewport = isFloatingUIEnabled && content == .favorites && redesignedSearchPresentation == nil
+        let fillsViewport = isFloatingUIEnabled && content == .favorites && !viewModel.isFireTab && redesignedSearchPresentation == nil
         guard let keyboardBottomConstraint, let fullHeightBottomConstraint else {
             usesFullHeightFavorites = fillsViewport
             return
