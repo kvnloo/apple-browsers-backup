@@ -9979,7 +9979,8 @@ extension MainViewController: TabSwitcherButtonDelegate {
     }
 
     func showTabSwitcher(preparedForSwipe: TabSwitcherViewController? = nil) {
-        guard !isTabSwitcherPresentationPending else { return }
+        guard !isTabSwitcherPresentationPending,
+              preparedForSwipe != nil || !tabSwitcherSwipeUpTransition.isPresenting else { return }
         if !tabManager.currentTabsModel.allowsEmpty
             && tabManager.current(createIfNeeded: true) == nil {
             fatalError("Unable to get current tab")
