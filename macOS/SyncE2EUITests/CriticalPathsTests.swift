@@ -45,6 +45,7 @@ final class CriticalPathsTests: XCTestCase {
         static let enterCodeTab = "Enter Code"
         static let pasteCode = "Paste Code"
         static let paste = "Paste"
+        static let deviceDetails = "Details..."
         static let turnOffSync = "Turn Off Sync & Backup"
         static let removeDevice = "Remove Device"
         static let remove = "Remove"
@@ -329,20 +330,15 @@ final class CriticalPathsTests: XCTestCase {
         let settingsWindow = syncSettingsWindow()
         let deviceRow = element(Identifiers.currentDeviceRow, in: settingsWindow)
         deviceRow.assertExists(with: Timeouts.syncOperation)
-        let myDevicesTitle = settingsWindow.staticTexts[Titles.myDevices]
-        let removeDeviceButton = settingsWindow.sheets.buttons[Identifiers.deviceDetailsDestructiveButton]
+        deviceRow.hover()
 
-        // The Details button is hidden from accessibility and only drawn while the row is hovered,
-        // and a single synthesized hover is sometimes missed, so leave the row and enter it again.
-        for _ in 0..<3 {
-            myDevicesTitle.hover()
-            deviceRow.hover()
+        let detailsButton = settingsWindow.buttons[Titles.deviceDetails]
+        if detailsButton.waitForExistence(timeout: 1.0) {
+            detailsButton.click()
+        } else {
             deviceRow.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
                 .withOffset(CGVector(dx: -45.0, dy: 0.0))
                 .click()
-            if removeDeviceButton.waitForExistence(timeout: 5.0) {
-                return
-            }
         }
     }
 
