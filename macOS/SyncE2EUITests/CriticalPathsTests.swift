@@ -330,15 +330,17 @@ final class CriticalPathsTests: XCTestCase {
         let settingsWindow = syncSettingsWindow()
         let deviceRow = element(Identifiers.currentDeviceRow, in: settingsWindow)
         deviceRow.assertExists(with: Timeouts.syncOperation)
+        print("[VERIFY] \(Date()) \(name) hover row frame=\(deviceRow.frame)")
         deviceRow.hover()
 
         let detailsButton = settingsWindow.buttons[Titles.deviceDetails]
         if detailsButton.waitForExistence(timeout: 1.0) {
             detailsButton.click()
         } else {
-            deviceRow.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
+            let target = deviceRow.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
                 .withOffset(CGVector(dx: -45.0, dy: 0.0))
-                .click()
+            print("[VERIFY] \(Date()) \(name) click row frame=\(deviceRow.frame) at=\(target.screenPoint)")
+            target.click()
         }
     }
 

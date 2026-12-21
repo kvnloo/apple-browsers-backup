@@ -989,9 +989,13 @@ extension SyncDialogController: SyncSettingsViewHandling {
 
     @MainActor
     func presentDeviceDetails(_ device: SyncDevice) async {
+        let verifyLog = Logger(subsystem: "verify", category: "verify")
+        verifyLog.notice("[VERIFY] presentDeviceDetails start device=\(device.id, privacy: .public)")
         guard await checkAuthenticated() else {
+            verifyLog.notice("[VERIFY] presentDeviceDetails not authenticated")
             return
         }
+        verifyLog.notice("[VERIFY] presentDeviceDetails presenting")
         pixelFiring?.fire(device.isCurrent
                           ? SyncSettingsPixelKitEvent.thisDeviceDetailsScreenShown
                           : SyncSettingsPixelKitEvent.otherDeviceDetailsScreenShown)

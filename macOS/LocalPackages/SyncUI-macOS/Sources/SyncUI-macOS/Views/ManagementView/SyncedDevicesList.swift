@@ -21,6 +21,13 @@ import SwiftUI
 import SwiftUIExtensions
 import DesignResourcesKit
 import DesignResourcesKitIcons
+import os
+
+private let verifyLog = Logger(subsystem: "verify", category: "verify")
+
+private func verifyWindowState() -> String {
+    "key=\(NSApp.keyWindow?.title ?? "nil") main=\(NSApp.mainWindow?.title ?? "nil") active=\(NSApp.isActive) mouse=\(NSEvent.mouseLocation)"
+}
 
 struct SyncedDevicesList: View {
 
@@ -31,6 +38,8 @@ struct SyncedDevicesList: View {
     var presentDeviceDetails: ((SyncDevice) async -> Void)?
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = verifyLog.notice("[VERIFY] list body devices=\(devices.map { "\($0.name)/\($0.id)" }, privacy: .public) hovered=\(hoveredDevice?.id ?? "nil", privacy: .public)")
         VStack(spacing: 0) {
             if devices.isEmpty {
                 ProgressView()
@@ -44,6 +53,8 @@ struct SyncedDevicesList: View {
                 deviceRow(for: device)
             }
         }
+        .onAppear { verifyLog.notice("[VERIFY] list appear \(verifyWindowState(), privacy: .public)") }
+        .onDisappear { verifyLog.notice("[VERIFY] list disappear") }
     }
 
     @ViewBuilder
@@ -77,9 +88,12 @@ struct SyncedDevicesList: View {
             deviceAction(for: device)
         }
         .onHover { hovering in
+            verifyLog.notice("[VERIFY] onHover \(hovering, privacy: .public) device=\(device.id, privacy: .public) current=\(device.isCurrent, privacy: .public) hasAction=\(presentDeviceDetails != nil, privacy: .public) \(verifyWindowState(), privacy: .public)")
             guard presentDeviceDetails != nil else { return }
             hoveredDevice = hovering ? device : nil
         }
+        .modifier(VerifyContinuousHover(deviceID: device.id))
+        .background(VerifyFrame(label: "row \(device.id) current=\(device.isCurrent)"))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(accessibilityIdentifier(for: device))
     }
@@ -104,10 +118,12 @@ struct SyncedDevicesList: View {
     private func deviceAction(for device: SyncDevice) -> some View {
         if let presentDeviceDetails {
             Button(UserText.currentDeviceDetails) {
+                verifyLog.notice("[VERIFY] details button action device=\(device.id, privacy: .public)")
                 Task {
                     await presentDeviceDetails(device)
                 }
             }
+            .background(VerifyFrame(label: "button \(device.id)"))
             .accessibilityHidden(true)
             .visibility(hoveredDevice?.id == device.id ? .visible : .gone)
         }
@@ -158,5 +174,38 @@ struct SyncedDeviceIcon: View {
         Image(nsImage: image)
             .accessibilityIdentifier(accessibilityIdentifier)
             .padding(.leading, 8)
+    }
+}
+
+private struct VerifyFrame: View {
+    let label: String
+
+    var body: some View {
+        GeometryReader { geometry in
+            let frame = geometry.frame(in: .global)
+            Color.clear
+                .onAppear { verifyLog.notice("[VERIFY] frame appear \(label, privacy: .public) \(String(describing: frame), privacy: .public)") }
+                .onChange(of: frame) { newFrame in verifyLog.notice("[VERIFY] frame change \(label, privacy: .public) \(String(describing: newFrame), privacy: .public)") }
+                .onDisappear { verifyLog.notice("[VERIFY] frame disappear \(label, privacy: .public)") }
+        }
+    }
+}
+
+private struct VerifyContinuousHover: ViewModifier {
+    let deviceID: String
+
+    func body(content: Content) -> some View {
+        if #available(macOS 13.0, *) {
+            content.onContinuousHover { phase in
+                switch phase {
+                case .active(let location):
+                    verifyLog.notice("[VERIFY] continuousHover active device=\(deviceID, privacy: .public) at=\(String(describing: location), privacy: .public)")
+                case .ended:
+                    verifyLog.notice("[VERIFY] continuousHover ended device=\(deviceID, privacy: .public)")
+                }
+            }
+        } else {
+            content
+        }
     }
 }
