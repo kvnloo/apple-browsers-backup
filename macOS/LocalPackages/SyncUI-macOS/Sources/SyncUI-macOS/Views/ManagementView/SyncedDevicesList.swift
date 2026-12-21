@@ -55,6 +55,7 @@ struct SyncedDevicesList: View {
         }
         .onAppear { verifyLog.notice("[VERIFY] list appear \(verifyWindowState(), privacy: .public)") }
         .onDisappear { verifyLog.notice("[VERIFY] list disappear") }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in verifyLogWindows() }
     }
 
     @ViewBuilder
@@ -207,5 +208,28 @@ private struct VerifyContinuousHover: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+private func verifyLogWindows() {
+    let mouse = NSEvent.mouseLocation
+    let underPointer = NSWindow.windowNumber(at: mouse, belowWindowWithWindowNumber: 0)
+    verifyLog.notice("[VERIFY] windows mouse=\(String(describing: mouse), privacy: .public) underPointer=\(underPointer, privacy: .public) \(verifyWindowState(), privacy: .public)")
+    for window in NSApp.windows {
+        verifyLog.notice("[VERIFY] window app num=\(window.windowNumber, privacy: .public) class=\(String(describing: type(of: window)), privacy: .public) title=\(window.title, privacy: .public) level=\(window.level.rawValue, privacy: .public) frame=\(String(describing: window.frame), privacy: .public) visible=\(window.isVisible, privacy: .public) alpha=\(window.alphaValue, privacy: .public) ignoresMouse=\(window.ignoresMouseEvents, privacy: .public) mouseMoved=\(window.acceptsMouseMovedEvents, privacy: .public) key=\(window.isKeyWindow, privacy: .public) sheet=\(window.isSheet, privacy: .public) attachedSheet=\(window.attachedSheet?.windowNumber ?? 0, privacy: .public)")
+    }
+    let screenHeight = NSScreen.screens.first?.frame.height ?? 0
+    let mouseInCG = CGPoint(x: mouse.x, y: screenHeight - mouse.y)
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return }
+    for (zIndex, info) in list.enumerated() {
+        guard let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
+              let bounds = CGRect(dictionaryRepresentation: boundsDict),
+              bounds.contains(mouseInCG) else { continue }
+        let owner = info[kCGWindowOwnerName as String] as? String ?? "?"
+        let pid = info[kCGWindowOwnerPID as String] as? Int ?? 0
+        let number = info[kCGWindowNumber as String] as? Int ?? 0
+        let layer = info[kCGWindowLayer as String] as? Int ?? 0
+        let alpha = info[kCGWindowAlpha as String] as? Double ?? 0
+        verifyLog.notice("[VERIFY] window cg z=\(zIndex, privacy: .public) num=\(number, privacy: .public) owner=\(owner, privacy: .public) pid=\(pid, privacy: .public) layer=\(layer, privacy: .public) alpha=\(alpha, privacy: .public) bounds=\(String(describing: bounds), privacy: .public)")
     }
 }
