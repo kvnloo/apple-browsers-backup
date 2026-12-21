@@ -152,6 +152,8 @@ final class CriticalPathsTests: XCTestCase {
         let settingsWindow = syncSettingsWindow()
         XCTAssertFalse(settingsWindow.checkBoxes[Titles.shareFavorites].value as! Bool)
 
+        app.typeKey("w", modifierFlags: .command)
+        openSyncSettings()
         logOut()
 
         checkFavoriteNonUnified()
