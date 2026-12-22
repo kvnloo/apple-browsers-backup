@@ -461,6 +461,8 @@ final class CriticalPathsTests: XCTestCase {
         lastNameField.typeText("Ducky")
 
         autofillPopover.buttons["Save"].click()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(autofillPopover.firstMatch.waitForNonExistence(timeout: 5.0), "Autofill popover didn't close")
     }
 
     private func checkFavoriteNonUnified() {
